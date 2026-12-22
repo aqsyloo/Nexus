@@ -55,6 +55,9 @@ import {
   ChevronDown,
   PencilLine,
 } from "lucide-react";
+import { Games } from "./Games";
+import logo from "./nexus.png";
+import { Library } from "lucide-react";
 import "./style.css";
 import "./nexus.css";
 
@@ -67,6 +70,7 @@ const pages = [
   "Параметры",
   "О программе",
   "Обзор",
+  "Библиотека",
 ];
 const icons = [
   PanelsTopLeft,
@@ -77,6 +81,7 @@ const icons = [
   Settings,
   Info,
   LayoutDashboard,
+  Library,
 ];
 const names = ["CPU", "Память", "Диск", "Сеть", "GPU"],
   colors = ["#50d6ff", "#ae97ff", "#f9bd56", "#55db9b", "#ff83b3"];
@@ -303,12 +308,14 @@ function App() {
     />
   );
 
+  const [gameKey, setKey] = saved("session-key", "");
   const session = () => {
     if (start) {
       log(
         [
           {
             game: game || "Игра",
+            key: gameKey,
             start,
             duration: time((Date.now() - start) / 1000),
           },
@@ -316,6 +323,7 @@ function App() {
         ].slice(0, 100),
       );
       begin(0);
+      setKey("");
     } else {
       tick(Date.now());
       begin(Date.now());
@@ -343,14 +351,7 @@ function App() {
     >
       <header data-tauri-drag-region>
         <b data-tauri-drag-region>
-          <svg width="26" height="26" viewBox="0 0 26 26">
-            <path
-              d="M5 22V4L21 22V4"
-              stroke="var(--accent)"
-              strokeWidth="4"
-              fill="none"
-            />
-          </svg>
+          <img className="brand" src={logo} alt="" />
           Nexus
         </b>
         {(page === 0 || page === 4) && (
@@ -389,7 +390,7 @@ function App() {
       </header>
       <nav>
         <Btn i={Menu} title="Меню" click={() => collapse(!small)} />
-        {[7, 2, 1, 0, 3, 4, 5, 6].map((i) => {
+        {[7, 8, 2, 1, 0, 3, 4, 5, 6].map((i) => {
           const name = pages[i];
           const I = icons[i];
           return (
@@ -521,7 +522,23 @@ function App() {
             })}
           </div>
         )}
-        <article className={page === 7 ? "dashboard" : ""} key={page}>
+        <article className={page === 7 ? "dashboard" : ""}>
+          <Games
+            rows={data?.rows ?? []}
+            sessions={sessions}
+            start={start}
+            game={game}
+            paused={paused}
+            visible={page === 8}
+            begin={(name, key) => {
+              setKey(key);
+              setGame(name);
+              tick(Date.now());
+              begin(Date.now());
+            }}
+            finish={session}
+            open={() => open(2)}
+          />
           {page === 7 && (
             <div className="home">
               {editing && (
@@ -602,7 +619,8 @@ function App() {
                   <section className="system tile">
                     <button className="tilehead" onClick={() => open(0)}>
                       <Monitor />
-                      Система<small>Процессы · {data?.rows.length ?? "…"}</small>
+                      Система
+                      <small>Процессы · {data?.rows.length ?? "…"}</small>
                       <ArrowUpRight />
                     </button>
                     {!data && <p>{err || "Чтение данных…"}</p>}
@@ -1055,7 +1073,17 @@ function App() {
           )}
           {page === 6 && (
             <div className="inner">
-              <h2>Nexus · 0.2.0</h2>
+              <h2>
+                <img className="brand" src={logo} alt="" />
+                Nexus · 0.3.0
+              </h2>
+              <button
+                onClick={() =>
+                  invoke("telegram").catch((e) => notify(String(e)))
+                }
+              >
+                Telegram · @nexusaq <ArrowUpRight />
+              </button>
               <p>Системный монитор и игровые инструменты для Windows</p>
               <p>Rust · Tauri · React</p>
               <p>
@@ -1066,7 +1094,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.2.0</span>
+          <span>v0.3.0</span>
           {message || err || (
             <>
               {data?.host}
@@ -1084,4 +1112,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
-

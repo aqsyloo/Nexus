@@ -1,35 +1,41 @@
-# Nexus 0.2 для Windows x64
+<p align="center"><img src="src/nexus.png" width="100" alt="Nexus logo"></p>
 
-Nexus объединяет мониторинг ПК, игровые сессии, заметки и управление звуком в одном окне. На вкладке «Обзор» выберите «Виджеты», чтобы настроить главную страницу. Настройки и заметка хранятся на компьютере.
+# Nexus for Windows
 
-[Скачать Nexus для Windows x64](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [Все релизы](https://github.com/aqsyloo/Nexus/releases)
+Nexus brings system monitoring, game sessions and everyday tools into one Windows desktop app. Built with Rust, Tauri and React. The interface is currently in Russian.
 
-Распакуйте архив полностью и откройте Nexus.exe. Оставьте WebView2Loader.dll рядом с программой. Нужен Microsoft Edge WebView2 Runtime. Сборка без цифровой подписи. Установка и права администратора не требуются.
+**[Download for Windows x64](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip)** · [Release history](https://github.com/aqsyloo/Nexus/releases) · [Nexus on Telegram](https://t.me/nexusaq)
 
-## Управление
+## Getting started
 
-- Ctrl+F переводит фокус в поиск. Esc сбрасывает поиск и выделение.
-- В разделе процессов клик по строке открывает сведения. Повторный клик возвращает информацию о компьютере. Звезда запоминает имя программы.
-- Нажмите на показатель, чтобы открыть его график. Хранится до 61 замера в памяти. После паузы скорости диска и сети усредняются за прошедшее время.
-- Вкладка игры содержит ручной таймер. Приложение хранит последние 100 сессий локально. Таймер продолжает считать прошедшее время после закрытия окна.
-- Регулятор громкости меняет общий уровень звука Windows. Кнопка обновления перечитывает текущий уровень.
-- В разделе файлов виден верхний уровень трёх пользовательских папок. Нажатие копирует путь.
-- Меню значка в трее открывает окно или завершает программу. Крестик завершает приложение.
+1. Download the ZIP from the latest release and extract the entire folder.
+2. Keep `WebView2Loader.dll` next to `Nexus.exe` and launch the executable.
+3. Choose widgets on the Overview page to customize your dashboard.
 
-## Ограничения
+Microsoft Edge WebView2 Runtime is required. The portable builds are unsigned. Nexus does not need administrator privileges.
 
-Категория приложений определяется по наличию видимого окна с заголовком. Windows может ограничивать доступ к путям системных процессов. GPU показывает самый занятый движок по счётчикам Windows. Скорость сети суммируется по интерфейсам, в том числе виртуальным. Для некоторых устройств показатели недоступны. FPS, оверлей, автоматические игровые профили, управление загрузками и полная навигация по дискам в эту версию не входят.
+## Features
 
-## Сборка из исходников
+- **System monitor.** Track CPU, memory, disk, network and GPU activity. Click a metric to inspect up to 61 samples. GPU readings depend on the driver and show the busiest engine.
+- **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Some Windows processes restrict access to their paths.
+- **Game library.** Discover local Steam games or add a running app by selecting its window. Steam handles game launches. Enable automatic tracking per game or start a manual timer. Tracking requires active monitoring and supports one session at a time. Totals cover the last 100 saved sessions.
+- **Audio and storage.** Adjust the default playback device volume, inspect free space and copy paths from Downloads, Documents or Desktop.
+- **Personalization.** Change the accent color, sample interval, animation settings and dashboard widgets. Settings, notes, favorites and session history stay in the local WebView2 profile.
 
-Нужны Node 24, npm, Rust stable и инструменты сборки Windows для выбранной цели Rust. В корне выполните по порядку
+## Build from source
+
+Use Windows x64, Node.js 24, npm, stable Rust and the Windows build tools for your Rust target. Run these commands from the repository root.
 
 ```powershell
 npm ci
 npm run check
 npm run build
-cargo test --manifest-path src-tauri/Cargo.toml
-cargo build --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-Полученный файл находится в src-tauri/target/debug. При сборке GNU копируйте WebView2Loader.dll рядом с программой. Для релизной сборки добавьте --release к cargo build. Данные интерфейса сохраняются в localStorage профиля WebView2.
+The executable is in `src-tauri/target/release`. For GNU builds, distribute the generated WebView2 loader alongside the executable.
+
+## Updates
+
+Follow [@nexusaq](https://t.me/nexusaq) for Nexus announcements.

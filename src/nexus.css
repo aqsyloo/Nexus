@@ -62,7 +62,9 @@ main > .bar button {
 .day {
   color: var(--muted);
   margin-right: 12px;
-  &::first-letter {text-transform:uppercase;}
+  &::first-letter {
+    text-transform: uppercase;
+  }
 }
 article,
 .cards,
@@ -466,3 +468,58 @@ textarea {
   }
 }
 
+.brand {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  pointer-events: none;
+}
+.games select {
+  width: 50%;
+  min-width: 0;
+}
+.games .bar {
+  flex-wrap: wrap;
+}
+.games button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.gameRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--edge);
+}
+.gameRow > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.gameRow small {
+  display: block;
+  margin-top: 5px;
+}
+.empty {
+  text-align: center;
+  padding: 35px;
+}
+.empty h2 {
+  justify-content: center;
+}
+.empty .lucide {
+  width: 52px;
+  height: 52px;
+  color: var(--accent);
+}
+@media (max-height: 680px) {
+  nav button {
+    height: 36px;
+  }
+}
+.inner,
+.home,
+.table {
+  animation: enter 0.2s ease-out;
+}

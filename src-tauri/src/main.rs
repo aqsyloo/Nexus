@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod library;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
@@ -185,10 +186,26 @@ async fn files(app: tauri::AppHandle, folder: u8) -> Result<Vec<Value>, String> 
  Some(json!({"name":e.file_name().to_string_lossy(),"path":e.path(),"dir":meta.is_dir(),"size":meta.len(),"time":meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs()}))
  }).collect())
 }
+#[tauri::command]
+fn telegram() -> Result<(), String> {
+    let win = std::env::var_os("SystemRoot").ok_or("Не найдена папка Windows")?;
+    std::process::Command::new(std::path::PathBuf::from(win).join("explorer.exe"))
+        .arg("https://t.me/nexusaq")
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
-        .invoke_handler(tauri::generate_handler![snapshot, volume, files])
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            volume,
+            files,
+            library::library,
+            telegram,
+            library::launch_steam
+        ])
         .setup(|app| {
             let menu = MenuBuilder::new(app)
                 .text("open", "Открыть Nexus")

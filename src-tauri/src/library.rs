@@ -1,0 +1,111 @@
+use serde_json::{json, Value};
+use std::{
+    fs,
+    os::windows::process::CommandExt,
+    path::{Path, PathBuf},
+    process::Command,
+};
+fn field<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let mut parts = line.split('"');
+    parts.next()?;
+    if !parts.next()?.eq_ignore_ascii_case(key) {
+        return None;
+    }
+    parts.nth(1)
+}
+fn parse(s: &str, root: &Path) -> Option<Value> {
+    let get = |key: &str| s.lines().find_map(|l| field(l, key));
+    let id = get("appid")?.parse::<u32>().ok()?;
+    if id == 228980 {
+        return None;
+    }
+    let folder = get("installdir")?;
+    if folder.is_empty() || folder.contains(['/', '\\', ':']) || folder == "." || folder == ".." {
+        return None;
+    }
+    let path = root.join("common").join(folder);
+    if !path.is_dir() {
+        return None;
+    }
+    Some(
+        json!({"name":get("name")?,"id":id,"path":path,"size":get("SizeOnDisk").and_then(|n|n.parse::<u64>().ok())}),
+    )
+}
+fn steam_root() -> PathBuf {
+    let fallback = PathBuf::from(r"C:\Program Files (x86)\Steam");
+    let Some(win) = std::env::var_os("SystemRoot") else {
+        return fallback;
+    };
+    let Ok(out) = Command::new(PathBuf::from(win).join("System32/reg.exe"))
+        .args(["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"])
+        .creation_flags(0x08000000)
+        .output()
+    else {
+        return fallback;
+    };
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .find_map(|l| l.split_once("REG_SZ").map(|(_, v)| PathBuf::from(v.trim())))
+        .filter(|p| p.is_dir())
+        .unwrap_or(fallback)
+}
+#[tauri::command]
+pub async fn library() -> Vec<Value> {
+    let root = steam_root();
+    let vdf = fs::read_to_string(root.join("steamapps/libraryfolders.vdf")).unwrap_or_default();
+    let mut paths = vec![root];
+    for line in vdf.lines() {
+        if let Some(v) = field(line, "path") {
+            let dir = PathBuf::from(v.replace(r"\\", r"\"));
+            if dir.is_absolute() && !v.starts_with('\\') && !paths.contains(&dir) {
+                paths.push(dir)
+            }
+        }
+    }
+    let mut items = Vec::new();
+    for dir in paths {
+        let root = dir.join("steamapps");
+        let Ok(entries) = fs::read_dir(&root) else {
+            continue;
+        };
+        for f in entries.flatten() {
+            let n = f.file_name();
+            let n = n.to_string_lossy();
+            if !n.starts_with("appmanifest_") || !n.ends_with(".acf") {
+                continue;
+            }
+            if let Ok(s) = fs::read_to_string(f.path()) {
+                if let Some(game) = parse(&s, &root) {
+                    if !items.iter().any(|g: &Value| g["id"] == game["id"]) {
+                        items.push(game)
+                    }
+                }
+            }
+        }
+    }
+    items
+}
+#[tauri::command]
+pub async fn launch_steam(id: u32) -> Result<(), String> {
+    if !library().await.iter().any(|g| g["id"] == id) {
+        return Err("Игра не найдена. Обновите список.".into());
+    }
+    let win = std::env::var_os("SystemRoot").ok_or("Не найдена папка Windows")?;
+    Command::new(PathBuf::from(win).join("explorer.exe"))
+        .arg(format!("steam://rungameid/{id}"))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+#[test]
+fn manifest() {
+    let root = std::env::temp_dir().join(format!("nexus-acf-{}", std::process::id()));
+    fs::create_dir_all(root.join("common/Test")).unwrap();
+    let s = "\"appid\" \"123\"\n\"name\" \"Test Game\"\n\"installdir\" \"Test\"";
+    assert_eq!(parse(s, &root).unwrap()["id"], 123);
+    assert!(parse(&s.replace("123", "228980"), &root).is_none());
+    assert!(parse(&s.replace("Test", ".."), &root).is_none());
+    fs::remove_dir(root.join("common/Test")).unwrap();
+    fs::remove_dir(root.join("common")).unwrap();
+    fs::remove_dir(root).unwrap();
+}
