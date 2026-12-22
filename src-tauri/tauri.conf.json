@@ -1,6 +1,6 @@
 {
   "productName": "Nexus",
-  "version": "0.9.7",
+  "version": "0.9.8",
   "identifier": "local.nexus.desktop",
   "build": { "frontendDist": "../dist" },
   "app": {
@@ -20,7 +20,7 @@
       "capabilities": [
         {
           "identifier": "hud-drag",
-          "windows": ["hud","island"],
+          "windows": ["hud","island","widgets"],
           "permissions": ["core:window:allow-start-dragging"]
         },
         {

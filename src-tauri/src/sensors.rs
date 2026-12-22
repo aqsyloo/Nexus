@@ -1,6 +1,6 @@
 use serde_json::{json, Value};
 use std::{os::windows::process::CommandExt, path::PathBuf, process::Command};
-fn system(name: &str) -> Result<Command, String> {
+pub(crate) fn system(name: &str) -> Result<Command, String> {
     let mut c = Command::new(
         PathBuf::from(std::env::var_os("SystemRoot").ok_or("Windows")?)
             .join("System32")
@@ -148,11 +148,15 @@ pub fn battery() -> Value {
 }
 #[tauri::command]
 pub async fn update_msi(action: String, version: String) -> Result<Value, String> {
-    if !matches!(action.as_str(), "notes" | "download" | "install") {
+    if !matches!(
+        action.as_str(),
+        "notes" | "download" | "install" | "installed"
+    ) {
         return Err("action".into());
     }
     tauri::async_runtime::spawn_blocking(move || {
         let out = system(r"WindowsPowerShell\v1.0\powershell.exe")?
+            .env("NEXUS_APP", std::env::current_exe().map_err(|_| "path")?)
             .env("NEXUS_ACTION", action)
             .env("NEXUS_EXPECTED", version)
             .env("NEXUS_CURRENT", env!("CARGO_PKG_VERSION"))
@@ -171,4 +175,40 @@ pub async fn update_msi(action: String, version: String) -> Result<Value, String
     })
     .await
     .map_err(|_| "update")?
+}
+
+#[derive(Default)]
+pub struct ExitUpdate(pub std::sync::Mutex<String>);
+#[tauri::command]
+pub fn plan_update(action: String, state: tauri::State<ExitUpdate>) -> Result<(), String> {
+    if !matches!(action.as_str(), "auto" | "restore" | "") {
+        return Err("action".into());
+    }
+    *state.0.lock().map_err(|_| "lock")? = action;
+    Ok(())
+}
+pub fn after_exit(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    let plan = app.state::<ExitUpdate>();
+    let Ok(action) = plan.0.lock() else { return };
+    if action.is_empty() {
+        return;
+    }
+    if let (Ok(mut cmd), Ok(exe)) = (
+        system(r"WindowsPowerShell\v1.0\powershell.exe"),
+        std::env::current_exe(),
+    ) {
+        let _ = cmd
+            .env("NEXUS_ACTION", action.as_str())
+            .env("NEXUS_APP", exe)
+            .env("NEXUS_PID", std::process::id().to_string())
+            .env("NEXUS_CURRENT", env!("CARGO_PKG_VERSION"))
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                include_str!("updates.ps1"),
+            ])
+            .spawn();
+    }
 }

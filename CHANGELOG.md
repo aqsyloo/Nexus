@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 0.9.8
+
+- Choose from 15 animated scenes and set a frame limit up to 60 FPS. Add favorites, playlists, schedules and per-monitor scenes.
+- Try cursor parallax, audio-reactive wallpapers and optional wallpaper startup at Windows sign-in.
+- Add a movable widget panel and pin apps to Nexus Dock. Choose any edge, adjust opacity or enable auto-hide.
+- Switch to a light theme, try Acrylic and animated gradients, and review notifications from the title bar.
+- Compare game sessions, review frame dips and inspect recent text from Windows clipboard history on demand.
+
+Per-user Setup installs can opt into verified updates after exit. Upgrading with Setup saves a rollback copy of the previous app binaries. MSI and portable installs retain manual updates. Desktop integration remains experimental. Actual FPS depends on your display and system.
+
 ## 0.9.7
 
 - Preview Aurora, Afterglow and Silk in Nexus Wallpaper Engine or use a local photo or muted video.

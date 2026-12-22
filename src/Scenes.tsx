@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
-export const scenes = ["Aurora", "Afterglow", "Silk"] as const;
+import { landscapes, nextFrame, paint } from "./motion";
+export const scenes = landscapes;
 export type Scene = (typeof scenes)[number] | "Local";
 export function media(
   key: string,
@@ -75,6 +76,8 @@ function render(
       w * Math.max(0.2, canvas.clientHeight / Math.max(1, canvas.clientWidth)),
     ),
   ));
+  const id = scenes.findIndex((s) => s === scene);
+  if (id >= 3) return paint(c, id, w, h, small);
   const sunset = scene === "Afterglow",
     silk = scene === "Silk";
   const sky = c.createLinearGradient(0, 0, 0, h);
@@ -161,16 +164,16 @@ function render(
       c.globalCompositeOperation = "lighter";
       c.strokeStyle = wave;
       for (let layer = 0; layer < (silk ? 3 : 2); layer++) {
-        const count = small ? 20 : 42;
+        const count = small ? 20 : 28;
         for (let k = 0; k < count; k++) {
           const u = k / count;
           c.globalAlpha =
-            (silk ? 0.09 : 0.046) * (1 - u) ** 1.5 * (small ? 1.8 : 1);
+            (silk ? 0.09 : 0.046) * (1 - u) ** 1.5 * (small ? 1.8 : 1.42);
           c.lineWidth = Math.max(1, h * (silk ? 0.004 : 0.013));
           c.beginPath();
           const phase = time * 0.35 + layer * 2.7;
-          for (let j = 0; j <= 96; j++) {
-            const x = j / 96;
+          for (let j = 0; j <= 64; j++) {
+            const x = j / 64;
             const y =
               (silk ? 0.53 : 0.36) +
               Math.sin(6 * x + phase + u * 0.85) * (0.18 + 0.05 * layer) +
@@ -249,21 +252,51 @@ export const SceneView = React.memo(function SceneView({
       clearTimeout(timeout);
       cancelAnimationFrame(frame);
     };
+    delete canvas.dataset.stats;
+    let deadline = 0,
+      count = 0,
+      stamp = 0,
+      cost = 0;
     const tick = (now: number) => {
+      const due = nextFrame(now, deadline, fps);
+      if (due === null) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      deadline = due;
+      const before = performance.now();
       elapsed.current += last ? (Math.min(200, now - last) * speed) / 1000 : 0;
       last = now;
       draw(elapsed.current);
-      if (!paused && !small)
-        timeout = window.setTimeout(
-          () => {
-            frame = requestAnimationFrame(tick);
-          },
-          1000 / fps - 5,
-        );
+      cost += performance.now() - before;
+      if (!stamp) stamp = now;
+      else count++;
+      if (now - stamp >= 1000) {
+        canvas.dataset.stats =
+          Math.round((count * 1000) / (now - stamp)) +
+          " FPS · " +
+          (cost / count).toFixed(1) +
+          " ms · ≈" +
+          Math.ceil((canvas.width * canvas.height * 4) / 1048576) +
+          " MiB";
+        stamp = now;
+        cost = count = 0;
+      }
+      if (!paused && !small) {
+        if (fps === 60) frame = requestAnimationFrame(tick);
+        else
+          timeout = window.setTimeout(
+            () => {
+              frame = requestAnimationFrame(tick);
+            },
+            Math.max(0, deadline - performance.now() - 15),
+          );
+      }
     };
     const resize = () => {
       cancel();
       last = 0;
+      deadline = 0;
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       draw = render(canvas, scene, small, wide);
       tick(performance.now());

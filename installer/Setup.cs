@@ -24,10 +24,11 @@ namespace NexusSetup {
     try{
      if(!gate.WaitOne(0)){if(!silent)MessageBox.Show(L("Установщик Nexus уже открыт.","Nexus Setup is already open."),"Nexus");return 1618;}
 #if REMOVE
+     if(Array.IndexOf(args,"/restore")>=0){if(silent||MessageBox.Show(L("Вернуться к версии ","Restore version ")+Package.Read("BackupVersion")+"?","Nexus",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)Package.Restore();return 0;}
      if(!silent&&MessageBox.Show(L("Удалить Nexus? Личные настройки, история и клипы останутся на компьютере.","Remove Nexus? Your settings, history and clips will stay on this PC."),"Nexus",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return 0;
      Package.Remove();
 #else
-     if(silent){Package.Install(Package.Installed==""?Package.Default:Package.Installed,false,delegate{});return 0;}
+     if(silent){Package.Install(Package.Installed==""?Package.Default:Package.Installed,Package.Read("Desktop")!="",delegate{});return 0;}
      new Setup().Show();
 #endif
      return 0;

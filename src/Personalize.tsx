@@ -211,11 +211,25 @@ export function Board({ children, order, editing, move }: Props) {
   const ordered = order.filter((n) =>
     items.some((el) => el.props["data-name"] === n),
   );
+  function smooth(run: () => void) {
+    if (
+      !document.startViewTransition ||
+      document.querySelector("#shell.still") ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      run();
+      return;
+    }
+    document.startViewTransition(() => {
+      run();
+      return new Promise<void>((ok) => requestAnimationFrame(() => ok()));
+    });
+  }
   function reorder(a: number, b: number) {
     if (a === b || b < 0 || b >= ordered.length) return;
     const next = ordered.slice();
     next.splice(b, 0, next.splice(a, 1)[0]);
-    move(next);
+    smooth(() => move(next));
   }
   function hit(x: number, y: number) {
     return (
@@ -232,6 +246,12 @@ export function Board({ children, order, editing, move }: Props) {
           el,
           {
             key: name,
+            style: {
+              ...el.props.style,
+              viewTransitionName: editing
+                ? "widget-" + order.indexOf(name)
+                : undefined,
+            },
             className:
               el.props.className +
               (full ? " full" : "") +
@@ -279,8 +299,10 @@ export function Board({ children, order, editing, move }: Props) {
                     : l("На всю ширину", "Full width")
                 }
                 onClick={() =>
-                  resize(
-                    full ? wide.filter((x) => x !== name) : [...wide, name],
+                  smooth(() =>
+                    resize(
+                      full ? wide.filter((x) => x !== name) : [...wide, name],
+                    ),
                   )
                 }
               >

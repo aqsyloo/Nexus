@@ -3,6 +3,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { langText as l } from "./Extras";
 import { Scene, scenes, SceneView, media, useMedia } from "./Scenes";
 import { Monitor, Pause, Play, Square, Upload } from "lucide-react";
+import { rates } from "./motion";
+import { useGallery, useReactive, GallerySettings } from "./WallStudio";
 export const defaults = {
   fps: 20,
   speed: 1,
@@ -11,7 +13,7 @@ export const defaults = {
   battery: true,
 };
 type Settings = typeof defaults;
-type Packet = {
+type Packet = Pick<ReturnType<typeof useGallery>, "monitors" | "cfg"> & {
   scene: Scene;
   paused: boolean;
   revision: number;
@@ -21,34 +23,69 @@ type Packet = {
 const channel = "nexus-wall";
 export function DesktopScene() {
   const [packet, set] = useState<Packet>();
+  useReactive(packet?.cfg, !!packet?.paused, ".desktopSurface");
   useEffect(() => {
     const bus = new BroadcastChannel(channel);
-    bus.onmessage = (e) => set(e.data);
+    bus.onmessage = (e) => {
+      if (e.data?.scene) set(e.data);
+    };
+    const timer = setInterval(() => {
+      const metrics = Array.from(
+        document.querySelectorAll<HTMLCanvasElement>(".desktopSurface canvas"),
+        (c, i) => "#" + (i + 1) + "　" + (c.dataset.stats || "…"),
+      ).join(" / ");
+      bus.postMessage({ metrics });
+    }, 2000);
     bus.postMessage("ready");
-    return () => bus.close();
+    return () => {
+      clearInterval(timer);
+      bus.close();
+    };
   }, []);
   return (
     <div className="desktopSurface scene">
-      {packet && (
-        <SceneView
-          {...packet}
-          onError={() => {
-            const bus = new BroadcastChannel(channel);
-            bus.postMessage("error");
-            bus.close();
-          }}
-        />
-      )}
+      {packet &&
+        (packet.monitors.length
+          ? packet.monitors
+          : [{ x: 0, y: 0, w: 100, h: 100 }]
+        ).map((m, i) => (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              overflow: "hidden",
+              left: m.x + "%",
+              top: m.y + "%",
+              width: m.w + "%",
+              height: m.h + "%",
+            }}
+          >
+            <SceneView
+              scene={packet.cfg.screens[i] || packet.scene}
+              revision={packet.revision}
+              fps={packet.fps}
+              speed={packet.speed}
+              paused={packet.paused}
+              onError={() => {
+                const bus = new BroadcastChannel(channel);
+                bus.postMessage("error");
+                bus.close();
+              }}
+            />
+          </div>
+        ))}
     </div>
   );
 }
-export function useWallpaper(game: boolean, opts: Settings) {
+export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
   const [active, set] = useState<Scene | null>(null),
     [busy, wait] = useState(false),
     [manual, pause] = useState(false),
     [status, update] = useState<{ full: boolean; battery?: { ac: boolean } }>(),
     [error, fail] = useState(false),
     [revision, refresh] = useState(0);
+  const [metrics, report] = useState("");
+  const gallery = useGallery(active, apply, hide);
   const paused = !!(
     manual ||
     (game && opts.game) ||
@@ -60,9 +97,11 @@ export function useWallpaper(game: boolean, opts: Settings) {
     fail(false);
     try {
       await invoke("wallpaper", { enable: !!scene });
+      if (!active || !scene) {
+        pause(false);
+        update(undefined);
+      }
       set(scene);
-      pause(false);
-      update(undefined);
     } catch {
       fail(true);
     } finally {
@@ -98,6 +137,8 @@ export function useWallpaper(game: boolean, opts: Settings) {
     const send = () =>
       bus.postMessage({
         scene: active,
+        cfg: gallery.cfg,
+        monitors: gallery.monitors,
         revision,
         paused,
         fps: opts.fps,
@@ -105,13 +146,16 @@ export function useWallpaper(game: boolean, opts: Settings) {
       });
     bus.onmessage = (e) => {
       if (e.data === "ready") send();
+      if (typeof e.data?.metrics === "string") report(e.data.metrics);
       if (e.data === "error") fail(true);
     };
     send();
     return () => bus.close();
-  }, [active, revision, paused, opts]);
+  }, [active, revision, paused, opts, gallery.cfg, gallery.monitors]);
   return {
     active,
+    metrics,
+    gallery,
     busy,
     manual,
     pause,
@@ -136,17 +180,53 @@ export function WallpaperPage({
   engine: e,
   change,
   suspended,
+  desktop,
 }: {
+  desktop: React.ReactNode;
   engine: ReturnType<typeof useWallpaper>;
   change: (s: Settings) => void;
   suspended: boolean;
 }) {
+  const [panels, view] = useState(false);
+  const tabs = (
+    <div className="tab98">
+      <button className={!panels ? "on" : ""} onClick={() => view(false)}>
+        Wallpaper Engine
+      </button>
+      <button className={panels ? "on" : ""} onClick={() => view(true)}>
+        {l("Виджеты и Dock", "Widgets & Dock")}
+      </button>
+    </div>
+  );
   const [choice, choose] = useState<Scene>(e.active || "Aurora"),
     [invalid, flag] = useState(false),
     [loading, load] = useState(false),
     [freeze, stop] = useState(false);
   const file = useMedia("wall", e.revision),
     opts = e.opts;
+  const { cfg, save } = e.gallery;
+  const [filter, show] = useState("all"),
+    [stats, measure] = useState("");
+  const same =
+    choice === e.active &&
+    e.gallery.monitors.some(
+      (_, i) => !cfg.screens[i] || cfg.screens[i] === choice,
+    );
+  const still = panels || freeze || suspended || e.paused || same;
+  useReactive(cfg, still, ".cinema");
+  useEffect(() => {
+    measure("");
+    if (still) return;
+    const id = setInterval(
+      () =>
+        measure(
+          document.querySelector<HTMLCanvasElement>(".cinema canvas")?.dataset
+            .stats || "",
+        ),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, [choice, still, opts.fps]);
   const local = l("Свой файл", "Local file");
   const title = (s: Scene) => (s === "Local" ? local : s);
   async function upload(f: File) {
@@ -182,12 +262,20 @@ export function WallpaperPage({
       load(false);
     }
   }
+  if (panels)
+    return (
+      <div className="inner wallpapers nx">
+        {tabs}
+        {desktop}
+      </div>
+    );
   return (
     <div className="inner wallpapers nx">
+      {tabs}
       <div className="scene cinema">
         <SceneView
           scene={choice}
-          paused={freeze || suspended || e.paused}
+          paused={still}
           revision={e.revision}
           fps={opts.fps}
           speed={opts.speed}
@@ -199,28 +287,70 @@ export function WallpaperPage({
         </div>
         <button
           aria-label={l("Пауза предпросмотра", "Toggle preview")}
+          style={{ display: same ? "none" : undefined }}
           disabled={e.paused}
           onClick={() => stop(!freeze)}
         >
           {freeze || e.paused ? <Play /> : <Pause />}
         </button>
       </div>
-      <div className="sceneList">
-        {[...scenes, ...(file ? ["Local" as const] : [])].map((s) => (
+      <div className="galleryBar">
+        <select value={filter} onChange={(ev) => show(ev.target.value)}>
+          <option value="all">{l("Все сцены", "All scenes")}</option>
+          <option value="favorites">{l("Избранное", "Favorites")}</option>
+          <option value="playlist">{l("Плейлист", "Playlist")}</option>
+        </select>
+        {(["favorites", "playlist"] as const).map((k, i) => (
           <button
-            key={s}
-            onClick={() => {
-              choose(s);
-              flag(false);
-            }}
-            aria-pressed={choice === s}
+            key={k}
+            aria-pressed={cfg[k].includes(choice)}
+            onClick={() =>
+              save({
+                ...cfg,
+                [k]: cfg[k].includes(choice)
+                  ? cfg[k].filter((x) => x !== choice)
+                  : [...cfg[k], choice],
+              })
+            }
           >
-            <div className="scene">
-              {s === "Local" ? <Monitor /> : <SceneView scene={s} small />}
-            </div>
-            {title(s)}
+            {i
+              ? l("♫ Плейлист", "♫ Playlist")
+              : l("★ Избранное", "★ Favorites")}
           </button>
         ))}
+        <small
+          title={l(
+            "Предпросмотр · время отрисовки кадра · размер буфера",
+            "Preview · frame draw time · canvas buffer",
+          )}
+        >
+          {stats}
+        </small>
+      </div>
+      <div className="sceneList">
+        {[...scenes, ...(file ? ["Local" as const] : [])]
+          .filter(
+            (s) =>
+              filter === "all" ||
+              (filter === "favorites" ? cfg.favorites : cfg.playlist).includes(
+                s,
+              ),
+          )
+          .map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                choose(s);
+                flag(false);
+              }}
+              aria-pressed={choice === s}
+            >
+              <div className="scene">
+                {s === "Local" ? <Monitor /> : <SceneView scene={s} small />}
+              </div>
+              {title(s)}
+            </button>
+          ))}
         <label className="uploadScene">
           <Upload /> JPG · PNG · WebP
           <br />
@@ -280,6 +410,15 @@ export function WallpaperPage({
           {l("Установить обои", "Apply wallpaper")}
         </button>
       </div>
+      {e.active && !e.paused && e.metrics && (
+        <p>
+          {l(
+            "Рабочий стол · отрисовка кадра · буфер",
+            "Desktop · draw time per frame · canvas buffer",
+          )}
+          　{e.metrics}
+        </p>
+      )}
       {e.error && (
         <p role="alert">
           {l(
@@ -310,6 +449,11 @@ export function WallpaperPage({
             onClick={async () => {
               try {
                 await media("wall", null);
+                save({
+                  ...cfg,
+                  favorites: cfg.favorites.filter((x) => x !== "Local"),
+                  playlist: cfg.playlist.filter((x) => x !== "Local"),
+                });
                 e.refresh(Date.now());
                 choose("Aurora");
                 flag(false);
@@ -331,7 +475,7 @@ export function WallpaperPage({
             value={opts[k]}
             onChange={(ev) => change({ ...opts, [k]: +ev.target.value })}
           >
-            {(k === "fps" ? [10, 15, 20, 30] : [0.5, 1, 1.5, 2]).map((n) => (
+            {(k === "fps" ? rates : [0.5, 1, 1.5, 2]).map((n) => (
               <option key={n} value={n}>
                 {n}
                 {k === "fps" ? " FPS" : "×"}
@@ -340,6 +484,7 @@ export function WallpaperPage({
           </select>
         </label>
       ))}
+      <GallerySettings gallery={e.gallery} choice={choice} />
       {(["game", "full", "battery"] as const).map((k, i) => (
         <label className="setting" key={k}>
           {

@@ -23,19 +23,29 @@ Check resource usage, track time in games and control the volume without leaving
 
 ## Nexus Wallpaper Engine
 
-![Aurora preview and scene controls in Nexus](docs/glass.png)
+![Aurora preview and scene controls in Nexus](docs/wallpapers.png)
 
-Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws one surface behind the desktop icons for the current session. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. If Explorer restarts, reapply the scene. Fullscreen detection targets the primary display.
+Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws behind the desktop icons. Assign built-in scenes to individual monitors or use the current selection on all displays. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. If Explorer restarts, reapply the scene. Fullscreen detection targets the primary display.
 
-- Choose Aurora, Afterglow or Silk. Adjust playback speed and the frame limit for built-in animations.
+- Choose from 15 scenes. Select **10, 15, 20, 30 or 60 FPS** for built-in animations. The default is 20. The counters show canvas draw frequency, average draw time and an estimated single pixel buffer size. These are not total CPU, GPU or memory readings. Video timing follows the media.
+- Add favorites and playlist entries from the preview. Set a rotation interval or schedule built-in scenes by local time while playback is active. Click a scheduled entry to remove it. Monitor overrides take precedence.
+- Enable optional cursor parallax and audio response. Audio response uses the Windows output peak meter. Windows sign-in startup is opt-in and launches the last scene in the tray. Disable it before moving the portable executable.
 - Import one JPEG, PNG or WebP image up to 32 MiB, or a WebView2-compatible MP4 or WebM video. Videos loop silently. Nexus stores a local copy. Stop an active file before replacing it. **Remove from Nexus** leaves the original intact.
 - Configure automatic pauses for battery power, fullscreen apps and Nexus game sessions.
 
+## Widgets and Dock
+
+Open **Wallpapers → Widgets & Dock**. Enable the movable panel and drag its top handle. Choose the calendar, hardware readings, network speeds, playback controls, visualizer, Overview note or weather. The weather widget sends the coordinates you enter to [Open-Meteo](https://open-meteo.com/) every 30 minutes while enabled. Position Nexus Dock at any edge of the primary work area. Pin running desktop applications to keep a shortcut after they close. Pinned apps reopen without command-line arguments.
+
+Use the bell to see recent notifications. **Show text** reads up to 25 short text entries from Windows clipboard history on demand. Close the panel to discard the list. Use Win + V to manage the Windows history.
+
 ## Nexus Glass
+
+Switch to the light theme, enable Acrylic on supported systems or turn on animated gradients. Pick a chime for navigation. Right-click a tab to pin or hide it.
 
 In **Settings → Nexus Glass**, choose Dashboard, Minimal, Gaming, Professional or Bento. Customize corners, panel opacity, accent saturation, typography and transition speed. A custom Overview image takes precedence over the animated scene. Theme exports include the palette and Glass preferences. Images and videos stay on your device.
 
-Right-click a sidebar tab to pin it. Drag within a group or use **Settings → Sidebar** to reorder and hide tabs. In **Performance**, select a compatible comparison series and use Ctrl + scroll on the plot to change the time range. Press Esc to close an expanded chart.
+Drag within a group or use **Settings → Sidebar** to reorder and hide tabs. In **Performance**, select a compatible comparison series and use Ctrl + scroll on the plot to change the time range. Press Esc to close an expanded chart.
 
 ## Nexus Studio and shortcuts
 
@@ -75,6 +85,7 @@ Choose a Windows x64 package. All builds require Microsoft Edge WebView2 Runtime
 
 - **Nexus Setup EXE** installs for your account using .NET Framework 4.8. Choose a local folder, then select Install. Setup creates a Start menu shortcut and can add one to your desktop. Close Nexus before upgrading. Windows Settings → Apps removes the installed application. User settings, clips, history and the small cached removal utility remain. If you have an MSI installation, use MSI to update it or remove it first to switch to EXE.
 
+- **Setup updates and rollback** are available only in the registered per-user EXE installation. Opt into automatic updates to install a newer GitHub release after exit when the daily check detects one. The installer is checked against the release SHA-256 manifest. Upgrading via Setup keeps one copy of previous application binaries. To revert, select the previous version in Settings, exit Nexus and confirm. Preferences, history and the removal utility stay at their current state.
 - **MSI** installs Nexus for all users with administrator approval. Open Nexus from Start and remove it through Windows Settings → Apps.
 - **Portable ZIP** runs without installation. Extract the entire folder, then open `Nexus.exe`.
 

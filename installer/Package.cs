@@ -40,6 +40,38 @@ namespace NexusSetup {
    dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
    dynamic s=shell.CreateShortcut(link);s.TargetPath=Path.Combine(dir,"Nexus.exe");s.WorkingDirectory=dir;s.Description="Nexus";s.Save();
   }
+  // Retain one verified set of application binaries, never user files or the running removal helper.
+  static void ClearBackup(string id,Dictionary<string,object> saved=null){
+   Guid parsed;if(!Guid.TryParseExact(id,"N",out parsed))return;
+   string root=Path.Combine(Cache,id);
+   try{EnsureLocal(root);foreach(string n in Names){string p=Path.Combine(root,n);if(File.Exists(p)&&Hash(p)==(saved==null?Read("Backup-"+n):saved.ContainsKey("Backup-"+n)?Convert.ToString(saved["Backup-"+n]):""))File.Delete(p);}
+    if(Directory.Exists(root))Directory.Delete(root,false);}catch{}
+  }
+  public static void Restore(){
+   string dir=Installed,id=Read("BackupId"),version=Read("BackupVersion");Guid parsed;
+   if(!Guid.TryParseExact(id,"N",out parsed)||version=="")throw new IOException("backup");
+   string root=Path.Combine(Cache,id);EnsureLocal(root);EnsureLocal(dir);
+   var rollback=new Stack<Action>();var temp=new List<string>();
+   using(var k=Registry.CurrentUser.OpenSubKey(Key,true)){
+    try{
+     if(!File.Exists(Path.Combine(root,"Nexus.exe")))throw new IOException("missing");
+     foreach(string n in Names){
+      string src=Path.Combine(root,n),dst=Path.Combine(dir,n);
+      if(!File.Exists(src)&&!File.Exists(dst))continue;
+      if(!Owned(dst,n)||!Owned(src,"Backup-"+n))throw new IOException("changed");
+      string old=dst+"."+Guid.NewGuid().ToString("N")+".old";
+      string next=old+".new";File.Copy(src,next);temp.Add(next);
+      if(Hash(next)!=Read("Backup-"+n))throw new IOException("invalid");
+      string original=Read(n);File.Replace(next,dst,old);temp.Add(old);
+      rollback.Push(delegate{File.Replace(old,dst,null);k.SetValue(n,original);});
+      k.SetValue(n,Read("Backup-"+n));
+     }
+     string current=Read("DisplayVersion");rollback.Push(delegate{k.SetValue("DisplayVersion",current);});
+     k.SetValue("DisplayVersion",version);k.DeleteValue("BackupId",false);
+    }catch{while(rollback.Count>0)rollback.Pop()();throw;}
+    ClearBackup(id);foreach(string p in temp)try{File.Delete(p);}catch{}
+   }
+  }
   public static void Install(string dir,bool desktop,Action<int,int> progress){
    EnsureLocal(dir); EnsureLocal(Cache);
    string prior=Installed;
@@ -58,6 +90,19 @@ namespace NexusSetup {
    }
    try{
     progress(2,0);
+    if(prior!=""&&Read("DisplayVersion")!=Version){
+     string backup=Path.Combine(Cache,id);Directory.CreateDirectory(backup);EnsureLocal(backup);
+     rollback.Push(delegate{Directory.Delete(backup,false);});
+     foreach(string name in Names){
+      string source=Path.Combine(dir,name),dest=Path.Combine(backup,name);
+      if(!Owned(source,name))continue;
+      File.Copy(source,dest);rollback.Push(delegate{File.Delete(dest);});
+      if(!Owned(dest,name))throw new IOException("backup");
+      info.Add("Backup-"+name,Hash(dest));
+     }
+     if(!info.ContainsKey("Backup-Nexus.exe"))throw new IOException("backup");
+     info.Add("BackupId",id);info.Add("BackupVersion",Read("DisplayVersion"));
+    }
     using(var archive=new ZipArchive(Assembly.GetExecutingAssembly().GetManifestResourceStream("Payload"),ZipArchiveMode.Read)){
      long total=0,done=0;foreach(var e in archive.Entries)total+=e.Length;
      var buffer=new byte[131072];
@@ -107,7 +152,7 @@ namespace NexusSetup {
      k.SetValue("DisplayIcon",Path.Combine(dir,"Nexus.exe"));k.SetValue("InstallLocation",dir);
      k.SetValue("UninstallString","\""+Helper+"\"");k.SetValue("NoModify",1);k.SetValue("NoRepair",1);
     }
-    progress(100,3);
+    progress(100,3);if(info.ContainsKey("BackupId")&&previous.ContainsKey("BackupId"))ClearBackup(Convert.ToString(previous["BackupId"]),previous);
    }catch{
     bool recovered=true;while(rollback.Count>0)try{rollback.Pop()();}catch{recovered=false;}
     if(!recovered)clean.Clear();
@@ -123,6 +168,7 @@ namespace NexusSetup {
    }
    foreach(bool desk in new[]{false,true})if(Owned(Link(desk),desk?"Desktop":"StartMenu"))targets.Add(Link(desk));
    foreach(var file in targets)File.Delete(file);
+   ClearBackup(Read("BackupId"));
    Registry.SetValue(CacheKey,"Helper",Read("RemoveNexus.exe"));
    Registry.CurrentUser.DeleteSubKey(Key,false);
    if(Directory.Exists(dir)&&Directory.GetFileSystemEntries(dir).Length==0)Directory.Delete(dir);

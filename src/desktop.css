@@ -1,0 +1,414 @@
+.galleryBar,
+.tab98,
+.widgetChoices,
+.player98,
+.week98,
+.meters98 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.galleryBar {
+  margin-top: 12px;
+}
+.galleryBar small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.galleryBar [aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.tab98 {
+  margin: 0 0 14px;
+}
+.sceneList {
+  display: flex;
+  overflow-x: auto;
+  padding-bottom: 7px;
+  scroll-snap-type: x proximity;
+}
+.sceneList button,
+.uploadScene {
+  flex: 0 0 128px;
+  scroll-snap-align: start;
+}
+.sceneList .uploadScene {
+  order: -1;
+}
+.wallpapers .scene :is(canvas, img, video),
+.desktopSurface :is(canvas, img, video) {
+  transform: var(--pan);
+  filter: var(--pulse);
+  transition:
+    transform 0.16s linear,
+    filter 0.09s linear;
+}
+.widgetChoices {
+  margin: 14px 0;
+}
+.deskSettings .setting {
+  width: 100%;
+  margin: 7px 0;
+}
+.deskSettings button.setting {
+  height: 42px;
+}
+.bell98 {
+  position: relative;
+}
+.bell98 i,
+.running:after {
+  content: "";
+  position: absolute;
+  background: var(--accent, #79ffde);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  right: 5px;
+  top: 5px;
+}
+.center98,
+.menu98 {
+  position: fixed;
+  z-index: 75;
+  right: 12px;
+  top: 48px;
+  width: min(410px, 90vw);
+  max-height: 80vh;
+  overflow: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 17px;
+  padding: 20px;
+  box-shadow: 0 18px 62px #02061a70;
+  background: color-mix(in srgb, var(--panel) 95%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--edge);
+}
+header .center98 button {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  padding: 7px 12px;
+  background: var(--a);
+  margin: 7px 0;
+}
+.center98 button:first-child {
+  float: right;
+}
+.center98 h2 {
+  font-size: 16px;
+  margin: 12px 0;
+}
+.center98 small {
+  color: var(--muted);
+}
+.menu98 {
+  width: 170px;
+  padding: 6px;
+}
+.menu98 button {
+  background: none;
+  border: none;
+  width: 100%;
+  border-radius: 11px;
+  height: 36px;
+}
+.menu98 button:hover {
+  background: var(--a);
+}
+.diagnosis {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: var(--a);
+  border-radius: 10px;
+}
+.diagnosis summary {
+  cursor: pointer;
+}
+.widgets98,
+.dock98 > div {
+  box-shadow: inset 0 1px #ffffff21;
+  border: 1px solid #ffffff20;
+  color: white;
+  border-radius: 21px;
+}
+.widgets98 {
+  padding: 0 15px 15px;
+  max-height: 100vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.widgets98 section,
+.widgets98 p,
+.meters98 {
+  margin: 0 0 9px;
+  border-radius: 14px;
+  background: #ffffff0b;
+  padding: 12px;
+}
+.widgets98 strong {
+  font-weight: 550;
+  font-size: 30px;
+  letter-spacing: -1px;
+  margin-right: 8px;
+}
+.widgets98 small {
+  color: #aac9df;
+}
+.week98,
+.meters98,
+.player98 {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.week98 span {
+  padding: 5px 2px;
+  color: #c6d3e6;
+}
+.week98 .today {
+  color: #7fffdc;
+  border-bottom: 2px solid currentColor;
+}
+.meters98 b {
+  display: block;
+  font-size: 19px;
+  margin: 3px 0;
+}
+.player98 {
+  justify-content: center;
+}
+.player98 svg,
+.grip98 svg {
+  width: 17px;
+}
+.grip98 {
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  height: 25px;
+  color: #a9bcce;
+}
+.bars98 {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 43px;
+  margin: 6px 0;
+}
+.bars98 i {
+  flex: 1;
+  background: linear-gradient(#8affdb, #809fff);
+  border-radius: 5px;
+  transition: height 0.1s;
+}
+.dock98 {
+  display: flex;
+  height: 100vh;
+  justify-content: center;
+  align-items: center;
+  --accent: #70efcb;
+}
+.dock98 > div {
+  display: flex;
+  align-items: center;
+  justify-content: safe center;
+  padding: 8px;
+  gap: 4px;
+  overflow: auto;
+  max-height: 100vh;
+  max-width: 100vw;
+  scrollbar-width: none;
+  min-height: 68px;
+}
+.dock98:is(.left, .right) > div {
+  flex-direction: column;
+  min-width: 68px;
+}
+.dock98 button {
+  position: relative;
+  width: 49px;
+  height: 49px;
+  flex: none;
+  justify-content: center;
+  background: #ffffff09;
+  border-radius: 13px;
+  border: none;
+  transition: transform 0.18s ease;
+}
+.dock98 button:hover {
+  transform: scale(1.24);
+  background: #ffffff24;
+  z-index: 1;
+}
+.dock98 .exe {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.dock98 .running:after {
+  width: 4px;
+  height: 4px;
+  top: auto;
+  bottom: 2px;
+  right: 22px;
+}
+@media (max-height: 10px), (max-width: 10px) {
+  .dock98 {
+    background: #80e7ff44;
+  }
+  .dock98 > div {
+    visibility: hidden;
+  }
+}
+#shell[data-blur="true"] {
+  background-color: color-mix(in srgb, var(--base) 64%, transparent);
+}
+#shell[data-glow="true"]:not(.still):before {
+  content: "";
+  position: fixed;
+  inset: -25%;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 70% 40%, var(--a), transparent 48%),
+    radial-gradient(ellipse at 25% 52%, #9167ef2b, transparent 50%);
+  animation: drift98 14s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes drift98 {
+  from {
+    transform: translate(-12%, -10%) rotate(-12deg);
+  }
+  to {
+    transform: translate(12%, 10%) rotate(16deg);
+  }
+}
+#shell[data-light="true"] {
+  --base: #edf3fb;
+  --rail: #fafcff;
+  --panel: #fff;
+  --muted: #46566f;
+  --edge: #17335925;
+  --accent: #036d73 !important;
+  --a: #047b8819;
+  color: #12233e;
+  color-scheme: light;
+  background: linear-gradient(130deg, #e1f4fc, #eae7ff);
+}
+#shell[data-light="true"]
+  :is(
+    button,
+    input,
+    select,
+    .bar,
+    .tile,
+    .setting,
+    .measure,
+    .inner,
+    .row,
+    .label,
+    .category,
+    footer,
+    nav small,
+    .setting span,
+    .tile b,
+    .tile strong,
+    .inner small,
+    h1,
+    h2,
+    header b,
+    .thead
+  ) {
+  color: #182d4b;
+}
+#shell[data-light="true"]
+  :is(
+    input,
+    button,
+    select,
+    .setting,
+    .measure,
+    .thead,
+    .inner .category,
+    .cards button,
+    .tile,
+    .inner .row:hover
+  ) {
+  background-color: #ffffff9c;
+}
+#shell[data-light="true"] :is(nav button.active, button:hover, button.on) {
+  background: #bce5ef;
+  color: #114459;
+}
+#shell[data-light="true"]
+  :is(
+    .hero,
+    .cinema,
+    .hero button,
+    .cinema h2,
+    .cinema button,
+    .cinema small,
+    .nexusIntro b,
+    .hero .eyebrow
+  ) {
+  color: white;
+}
+#shell[data-light="true"] :is(.hero, .cinema) button {
+  background: #172948;
+}
+#shell[data-light="true"] .hero button.primary {
+  background: #73ebd2;
+  color: #12333d;
+}
+#shell[data-light="true"] .wallpapers .applyScene {
+  background: #006a78;
+  color: white;
+}
+#shell[data-light="true"] .sceneList button[aria-pressed="true"] {
+  background: #ceefef;
+}
+#shell[data-light="true"] .backdrop {
+  opacity: 0.13;
+}
+#shell[data-light="true"] .nexusIntro {
+  color: white;
+}
+#shell[data-light="true"] .menu98 button {
+  background: transparent;
+}
+#shell[data-light="true"] .menu98 button:hover {
+  background: #dcebf9;
+}
+::view-transition-group(*) {
+  animation-duration: 0.24s;
+}
+#shell[data-light="true"] nav button:not(.active):not(:hover),
+#shell[data-light="true"] .board button:not(:hover) {
+  background: transparent;
+}
+#shell[data-light="true"] nav .active {
+  background: #cbebe9;
+}
+#shell[data-light="true"] .hero button:not(.primary),
+#shell[data-light="true"] .hero .weekly button {
+  background: #142946;
+  color: white;
+}
+#shell[data-light="true"] .hero button.primary {
+  background: #83f4d5;
+  color: #142946;
+}
+#shell[data-light="true"] .hero :is(small, .weekly span, .weekly small) {
+  color: #d7e8ff;
+}
+#shell[data-light="true"] .hero .weekly {
+  --muted: #c5d6e8;
+}
+#shell[data-light="true"] .hero {
+  --accent: #77ecd5;
+}
+#shell[data-light="true"] .hero button:hover {
+  background: #255178;
+}

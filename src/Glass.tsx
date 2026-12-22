@@ -42,6 +42,16 @@ export function Sidebar({
     o.observe(n);
     return () => o.disconnect();
   }, [rail, page]);
+  const [menu, popup] = useState<{ i: number; x: number; y: number }>();
+  React.useEffect(() => {
+    const close = () => popup(undefined);
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", close);
+    };
+  }, []);
   const list = rail.order.filter((i) => !rail.hidden.includes(i));
   const groups = [
     list.filter((i) => rail.pins.includes(i)),
@@ -49,53 +59,82 @@ export function Sidebar({
     [5, 6],
   ];
   return (
-    <nav ref={node} className={rail.hover ? "expandable" : ""}>
-      {children}
-      {groups.map((group, j) =>
-        group.length ? (
-          <React.Fragment key={j}>
-            <small>
-              {
-                [l("Закреплено", "Pinned"), l("Разделы", "Workspace"), "Nexus"][
-                  j
-                ]
-              }
-            </small>
-            {group.map((i) => {
-              const Icon = icons[i];
-              return (
-                <button
-                  key={i}
-                  title={pages[i]}
-                  onClick={() => open(i)}
-                  aria-current={page === i ? "page" : undefined}
-                  className={page === i ? "active" : ""}
-                  draggable={j !== 2}
-                  onDragStart={() => (drag.current = i)}
-                  onDragEnd={() => (drag.current = undefined)}
-                  onDragOver={(ev) => ev.preventDefault()}
-                  onDrop={(ev) => {
-                    ev.preventDefault();
-                    const n = drag.current;
-                    if (n === undefined || !group.includes(n)) return;
-                    const order = rail.order.filter((x) => x !== n);
-                    order.splice(rail.order.indexOf(i), 0, n);
-                    update({ ...rail, order });
-                  }}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    if (j !== 2) update({ ...rail, pins: flip(rail.pins, i) });
-                  }}
-                >
-                  <Icon />
-                  <span>{pages[i]}</span>
-                </button>
-              );
-            })}
-          </React.Fragment>
-        ) : null,
+    <>
+      <nav ref={node} className={rail.hover ? "expandable" : ""}>
+        {children}
+        {groups.map((group, j) =>
+          group.length ? (
+            <React.Fragment key={j}>
+              <small>
+                {
+                  [
+                    l("Закреплено", "Pinned"),
+                    l("Разделы", "Workspace"),
+                    "Nexus",
+                  ][j]
+                }
+              </small>
+              {group.map((i) => {
+                const Icon = icons[i];
+                return (
+                  <button
+                    key={i}
+                    title={pages[i]}
+                    onClick={() => open(i)}
+                    aria-current={page === i ? "page" : undefined}
+                    className={page === i ? "active" : ""}
+                    draggable={j !== 2}
+                    onDragStart={() => (drag.current = i)}
+                    onDragEnd={() => (drag.current = undefined)}
+                    onDragOver={(ev) => ev.preventDefault()}
+                    onDrop={(ev) => {
+                      ev.preventDefault();
+                      const n = drag.current;
+                      if (n === undefined || !group.includes(n)) return;
+                      const order = rail.order.filter((x) => x !== n);
+                      order.splice(rail.order.indexOf(i), 0, n);
+                      update({ ...rail, order });
+                    }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      if (j !== 2)
+                        popup({
+                          i,
+                          x: e.clientX,
+                          y: Math.min(innerHeight - 105, e.clientY),
+                        });
+                    }}
+                  >
+                    <Icon />
+                    <span>{pages[i]}</span>
+                  </button>
+                );
+              })}
+            </React.Fragment>
+          ) : null,
+        )}
+      </nav>
+      {menu && (
+        <section className="menu98" style={{ left: menu.x, top: menu.y }}>
+          <button
+            onClick={() => update({ ...rail, pins: flip(rail.pins, menu.i) })}
+          >
+            <Pin />
+            {rail.pins.includes(menu.i)
+              ? l("Открепить", "Unpin")
+              : l("Закрепить", "Pin")}
+          </button>
+          <button
+            onClick={() =>
+              update({ ...rail, hidden: flip(rail.hidden, menu.i) })
+            }
+          >
+            <EyeOff />
+            {l("Скрыть", "Hide")}
+          </button>
+        </section>
       )}
-    </nav>
+    </>
   );
 }
 type Props = Rail & {

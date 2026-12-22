@@ -40,7 +40,24 @@ export function validGlass(x: any) {
     !!x &&
     layouts.includes(x.layout) &&
     fonts.includes(x.font) &&
-    ["Aurora", "Afterglow", "Silk", "Classic"].includes(x.hero) &&
+    [
+      "Aurora",
+      "Afterglow",
+      "Silk",
+      "Orbit",
+      "Eclipse",
+      "Solstice",
+      "Rain",
+      "Fireflies",
+      "Snow",
+      "Lagoon",
+      "Emberfall",
+      "Cosmos",
+      "Tide",
+      "Dunes",
+      "Pulse",
+      "Classic",
+    ].includes(x.hero) &&
     typeof x.live === "boolean" &&
     typeof x.auto === "boolean" &&
     [

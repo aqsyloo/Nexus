@@ -212,7 +212,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.7";
+  const current = "0.9.8";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
@@ -222,6 +222,28 @@ export function useTelemetry(
     }
     return false;
   })();
+  const [setup, detect] = useState<{ installed: boolean; backup: string }>(),
+    [autoInstall, allow] = pref("setup-updates", false),
+    [restore, rollback] = useState(false),
+    [failed, deny] = useState(false);
+  useEffect(() => {
+    if ((!autoInstall && page !== 5) || setup) return;
+    invoke<any>("update_msi", { action: "installed", version: "" })
+      .then(detect)
+      .catch(() => deny(true));
+  }, [autoInstall, page]);
+  useEffect(() => {
+    if (!setup?.installed) return;
+    invoke("plan_update", {
+      action: restore
+        ? "restore"
+        : automatic && autoInstall && newer
+          ? "auto"
+          : "",
+    })
+      .then(() => deny(false))
+      .catch(() => deny(true));
+  }, [setup, restore, automatic, autoInstall, newer]);
   const updates = (
     <>
       <h2>{l("Обновления", "Updates")}</h2>
@@ -234,6 +256,43 @@ export function useTelemetry(
         {l("Проверять GitHub раз в день", "Check GitHub daily")}
         <span className="toggle" />
       </button>
+      {setup?.installed && (
+        <>
+          <label className="setting">
+            {l(
+              "Устанавливать проверенные обновления после выхода",
+              "Install verified updates after exit",
+            )}
+            <input
+              type="checkbox"
+              checked={autoInstall}
+              onChange={() => {
+                if (!autoInstall) enable(true);
+                allow(!autoInstall);
+              }}
+            />
+          </label>
+          {setup.backup && (
+            <button
+              className="setting"
+              onClick={() => {
+                rollback(!restore);
+                allow(false);
+              }}
+            >
+              {restore
+                ? l("Отменить откат при выходе", "Cancel rollback on exit")
+                : l("Откат при выходе к версии ", "Restore on exit to ") +
+                  setup.backup}
+            </button>
+          )}
+        </>
+      )}
+      {failed && (
+        <p>
+          {l("План обновления недоступен", "Update scheduling unavailable")}
+        </p>
+      )}
       <div className="bar update">
         <button disabled={checking} onClick={checkNow}>
           <RefreshCw />
@@ -329,6 +388,8 @@ export function useTelemetry(
     };
   }
   return {
+    warning,
+    newVersion: newer ? release : "",
     rows: history.current,
     hardware,
     heat,

@@ -28,6 +28,16 @@ $note = Join-Path $folder 'keep.txt'
 Set-Content -LiteralPath $note -Value 'Preserve'
 Invoke-SetupCheck $install
 Test-InstalledFiles
+# Simulate an earlier EXE registration on this disposable runner.
+$version=(Get-ItemProperty $key).DisplayVersion
+Set-ItemProperty $key DisplayVersion '0.0.1'
+Invoke-SetupCheck $install
+if((Get-ItemProperty $key).BackupVersion -ne '0.0.1'){throw 'Rollback copy missing'}
+$revert=Start-Process -FilePath $remove -ArgumentList '/restore','/quiet' -WindowStyle Hidden -PassThru
+if(!$revert.WaitForExit(60000) -or $revert.ExitCode -ne 0 -or (Get-ItemProperty $key).DisplayVersion -ne '0.0.1'){throw 'Restore failed'}
+Test-InstalledFiles
+Invoke-SetupCheck $install
+if((Get-ItemProperty $key).DisplayVersion -ne $version){throw 'Upgrade failed'}
 $held = [IO.File]::OpenRead("$folder\PresentMon.exe")
 try {
     Invoke-SetupCheck $install $false

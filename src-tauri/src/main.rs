@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 mod care;
 mod center;
+mod desktop;
 mod frames;
 mod gaming;
 mod icons;
@@ -321,6 +322,7 @@ fn main() {
         .manage(gaming::SessionVolume::default())
         .manage(care::Care::default())
         .manage(frames::Frames::default())
+        .manage(sensors::ExitUpdate::default())
         .invoke_handler(tauri::generate_handler![
             center::probe,
             center::outputs,
@@ -352,12 +354,22 @@ fn main() {
             library::launch_epic,
             wall::wallpaper,
             wall::wall_status,
+            desktop::panel,
+            desktop::shortcuts,
+            desktop::clipboard_history,
+            desktop::acrylic,
+            desktop::screens,
+            desktop::pointer,
+            desktop::desktop_start,
+            desktop::forecast,
+            desktop::focus_app,
             gaming::island,
             gaming::session_volume,
             gaming::overlay,
             gaming::hud_shortcut,
             library::launch_store,
             sensors::update_msi,
+            sensors::plan_update,
             gaming::economy,
             telegram,
             tools::tray_language,
@@ -370,6 +382,11 @@ fn main() {
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
                 let _ = w.state::<gaming::SessionVolume>().restore();
+                for label in ["widgets", "dock"] {
+                    if let Some(p) = w.get_webview_window(label) {
+                        let _ = p.destroy();
+                    }
+                }
                 if let Some(wall) = w.get_webview_window("wall") {
                     let _ = wall.destroy();
                 }
@@ -412,8 +429,13 @@ fn main() {
                 .build(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
+        .build(tauri::generate_context!())
         .expect("Nexus")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                sensors::after_exit(app)
+            }
+        })
 }
 #[test]
 fn live_snapshot() {

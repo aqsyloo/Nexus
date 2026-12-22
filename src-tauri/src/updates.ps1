@@ -3,6 +3,28 @@ $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 $repo='aqsyloo/Nexus'
 $curl="$env:SystemRoot\System32\curl.exe"
+$auto=$env:NEXUS_ACTION -eq 'auto'
+if($env:NEXUS_ACTION -in 'installed','auto','restore'){
+ $key=Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NexusDesktop' -ErrorAction SilentlyContinue
+ $valid=$key -and $key.InstallLocation -and $key.DisplayVersion -eq $env:NEXUS_CURRENT -and (Join-Path $key.InstallLocation 'Nexus.exe') -eq $env:NEXUS_APP
+ if($env:NEXUS_ACTION -eq 'installed'){
+   @{installed=[bool]$valid;backup=if($valid -and $key.BackupId){$key.BackupVersion}else{''}}|ConvertTo-Json -Compress
+   exit
+ }
+ if(!$valid){throw 'not setup'}
+ $app=Get-Process -Id ([int]$env:NEXUS_PID) -ErrorAction SilentlyContinue
+ if($app -and !$app.WaitForExit(30000)){throw 'running'}
+ if($env:NEXUS_ACTION -eq 'restore'){
+   if(!$key.BackupId){throw 'backup'}
+   $helper=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Nexus\Setup\RemoveNexus.exe'
+   $locked=[IO.File]::OpenRead($helper)
+   try{
+    if((Get-FileHash -InputStream $locked -Algorithm SHA256).Hash -ne ($key.'RemoveNexus.exe' -replace '-','')){throw 'helper'}
+    Start-Process -FilePath $helper -ArgumentList '/restore' -Wait
+   }finally{$locked.Dispose()}
+   exit
+ }
+}
 $latest=& $curl -q --fail --silent --max-time 12 --head -o NUL -w '%{redirect_url}' "https://github.com/$repo/releases/latest"
 if($LASTEXITCODE -or $latest -cnotmatch '^https://github\.com/aqsyloo/Nexus/releases/tag/(v[0-9]+\.[0-9]+\.[0-9]+)$'){throw 'version'}
 $tag=$Matches[1]
@@ -20,6 +42,7 @@ if($env:NEXUS_ACTION -eq 'notes'){
   @{version=$v;kind=$kind;notes=($lines -join [Environment]::NewLine).Trim()}|ConvertTo-Json -Compress
   exit
 }
+if($auto){if($msi){throw "msi"};$env:NEXUS_EXPECTED=$v;$env:NEXUS_ACTION="download"}
 if($v -ne $env:NEXUS_EXPECTED -or [version]$v -le [version]$env:NEXUS_CURRENT){throw 'version'}
 $file=if($msi){'Nexus-Windows-x64.msi'}else{'Nexus-Setup-x64.exe'}
 $url="https://github.com/$repo/releases/download/$tag/$file"
@@ -39,11 +62,12 @@ if($env:NEXUS_ACTION -eq 'download'){
     if($LASTEXITCODE -or "sha256:$((Get-FileHash -LiteralPath $part -Algorithm SHA256).Hash)" -ne $asset.digest){throw 'integrity'}
     Move-Item -LiteralPath $part -Destination $path -Force
   }finally{if(Test-Path -LiteralPath $part){Remove-Item -LiteralPath $part}}
-}elseif($env:NEXUS_ACTION -eq 'install'){
+}
+if($auto -or $env:NEXUS_ACTION -eq 'install'){
   $locked=[IO.File]::OpenRead($path)
   try {
     if("sha256:$((Get-FileHash -InputStream $locked -Algorithm SHA256).Hash)" -ne $asset.digest){throw 'integrity'}
-    if($msi){Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList "/i ""$path"""}else{Start-Process -FilePath $path}
+    if($auto){Start-Process -FilePath $path -ArgumentList "/quiet" -Wait -WindowStyle Hidden}elseif($msi){Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList "/i ""$path"""}else{Start-Process -FilePath $path}
   }finally{$locked.Dispose()}
-}else{throw 'action'}
+}elseif($env:NEXUS_ACTION -ne 'download'){throw 'action'}
 @{version=$v}|ConvertTo-Json -Compress

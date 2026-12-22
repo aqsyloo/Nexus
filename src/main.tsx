@@ -88,6 +88,14 @@ import { Audio, Devices, useMusic } from "./Audio";
 import { Island, useIsland, Command, Boost } from "./Quick";
 import "./next.css";
 import "./glass.css";
+import "./desktop.css";
+import {
+  Accessory,
+  DesktopSettings,
+  useDesktopOptions,
+  usePanels,
+} from "./Desktop";
+import { Center, SessionDetails } from "./Center";
 import { Wallpaper } from "lucide-react";
 import { glass, sidebar, validGlass, validSidebar } from "./glassPrefs";
 import { GlassSettings, Sidebar } from "./Glass";
@@ -354,8 +362,16 @@ function App() {
     "sample-periods",
     [0, 0, 0, 0, 0, 0, 10],
   );
-  const quiet = tray && ecoTray && !start && !hud && !island;
-  const track = useMusic((page === 3 && !tray) || island || hud);
+  const accessories = useDesktopOptions();
+  const { widgets: desktopOn, dock: dockOn } = accessories.cfg;
+  const quiet =
+    !desktopOn && !dockOn && tray && ecoTray && !start && !hud && !island;
+  const track = useMusic(
+    (desktopOn && accessories.cfg.visible[3]) ||
+      (page === 3 && !tray) ||
+      island ||
+      hud,
+  );
   const [intro, splash] = state(true);
   effect(() => {
     let id = setTimeout(() => splash(false), 1300);
@@ -377,7 +393,8 @@ function App() {
   const full = !quiet && (page === 0 || page === 2 || page === 3);
   const frameSession = boosted && autoFrames && !!start && !!gameKey;
   const requested = React.useRef(0);
-  const needWindows = (page === 8 || frameSession) && !quiet;
+  const needWindows =
+    (dockOn || page === 13 || page === 8 || frameSession) && !quiet;
   effect(() => {
     if (!start) return;
     const save = () => storePref("last-active", Date.now());
@@ -394,7 +411,11 @@ function App() {
       const ctx = (soundContext.current ??= new AudioContext());
       const osc = ctx.createOscillator(),
         gain = ctx.createGain();
-      osc.frequency.value = 560;
+      osc.frequency.value = chime;
+      osc.frequency.exponentialRampToValueAtTime(
+        chime * 1.35,
+        ctx.currentTime + 0.055,
+      );
       gain.gain.setValueAtTime(0.025, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
       osc.connect(gain);
@@ -543,7 +564,7 @@ function App() {
     quiet ? -1 : page,
     paused,
     start,
-    hud || island,
+    hud || island || desktopOn,
     periods[6] || 10,
   );
   const pct = (n: number) => (paused || n == null ? "—" : Math.round(n) + "%");
@@ -632,11 +653,33 @@ function App() {
   const g = validGlass(storedGlass) ? storedGlass : glass,
     rail = validSidebar(storedRail) ? storedRail : sidebar;
   const back = useMedia("tab-" + page, rev),
-    engine = useWallpaper(!!start, options),
+    engine = useWallpaper(!!start, options, () => inTray(true)),
     hour = new Date(now).getHours();
   const [theme, selectTheme] = saved("theme", "Aurora"),
     [wall, background] = saved("wallpaper", "");
   const [note, write] = saved("quick-note", "");
+  const desktop = usePanels(
+    accessories,
+    data,
+    telemetry.heat,
+    track?.title,
+    note,
+    lang,
+    notify,
+  );
+  const [light, daylight] = saved("light", false),
+    [blur, acrylic] = saved("acrylic", false),
+    [glow, gradient] = saved("gradient", false),
+    [chime, chooseSound] = saved("chime", 560);
+  const previousBlur = React.useRef(false);
+  effect(() => {
+    if (previousBlur.current === blur) return;
+    previousBlur.current = blur;
+    invoke("acrylic", { enable: blur }).catch(() => {
+      notify(l("Acrylic недоступен", "Acrylic unavailable"));
+      acrylic(false);
+    });
+  }, [blur]);
   const [editing, edit] = state(false);
   const [naming, rename] = state(false);
   const w = () => getCurrentWindow();
@@ -681,6 +724,9 @@ function App() {
       id="shell"
       data-theme={g.auto && (hour >= 20 || hour < 8) ? "Midnight" : theme}
       data-layout={g.layout}
+      data-light={light && !(g.auto && (hour >= 20 || hour < 8))}
+      data-glow={glow}
+      data-blur={blur}
       className={
         (floating ? "floating " : "") +
         (small ? "mini " : "") +
@@ -781,6 +827,17 @@ function App() {
           </label>
         )}
         <div>
+          <Center
+            event={
+              message ||
+              err ||
+              (engine.error
+                ? l("Обои недоступны", "Wallpaper unavailable")
+                : "")
+            }
+            warning={telemetry.warning}
+            release={telemetry.newVersion}
+          />
           <Btn
             i={CommandIcon}
             title="Nexus Command · Ctrl + K"
@@ -977,6 +1034,7 @@ function App() {
               engine={engine}
               change={configureWall}
               suspended={tray}
+              desktop={<DesktopSettings desktop={desktop} />}
             />
           )}
           {page === 11 && <Network data={data} size={size} link={link} />}
@@ -1502,12 +1560,22 @@ function App() {
               {!sessions.length && (
                 <p>{t("Здесь появятся завершённые сессии.")}</p>
               )}
-              {sessions.map((s) => (
-                <div className="setting" key={s.start}>
-                  {s.game || t("Игра")}
-                  <small>{new Date(s.start).toLocaleString(locale)}</small>
-                  {s.duration}
-                </div>
+              {sessions.map((s, i) => (
+                <React.Fragment key={s.start}>
+                  <div className="setting">
+                    {s.game || t("Игра")}
+                    <small>{new Date(s.start).toLocaleString(locale)}</small>
+                    {s.duration}
+                  </div>
+                  <SessionDetails
+                    s={s}
+                    previous={sessions
+                      .slice(i + 1)
+                      .find((item) =>
+                        s.key ? item.key === s.key : item.game === s.game,
+                      )}
+                  />
+                </React.Fragment>
               ))}
             </div>
           )}
@@ -1610,6 +1678,38 @@ function App() {
                 wall={wall}
                 change={background}
               />
+              <div className="nx">
+                {[
+                  [l("Светлая тема", "Light theme"), light, daylight],
+                  ["Acrylic", blur, acrylic],
+                  [l("Живой градиент", "Animated gradient"), glow, gradient],
+                  [l("Звуки интерфейса", "Interface sounds"), sound, beep],
+                ].map(([label, v, fn]: any) => (
+                  <label className="setting" key={label}>
+                    {label}
+                    <input
+                      type="checkbox"
+                      checked={v}
+                      onChange={() => fn(!v)}
+                    />
+                  </label>
+                ))}
+                {sound && (
+                  <label className="setting">
+                    {l("Звучание", "Chime")}
+                    <select
+                      value={chime}
+                      onChange={(e) => chooseSound(+e.target.value)}
+                    >
+                      {[320, 560, 780].map((n, i) => (
+                        <option value={n} key={n}>
+                          {["Velvet", "Glass", "Crystal"][i]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
               <GlassSettings
                 g={g}
                 set={setGlass}
@@ -1726,7 +1826,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.7
+                Nexus · 0.9.8
               </h2>
               <button
                 onClick={() =>
@@ -1746,7 +1846,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.7</span>
+          <span>v0.9.8</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(
@@ -1775,7 +1875,9 @@ function App() {
 }
 if (getCurrentWindow().label === "main") recoverSession(Date.now());
 createRoot(document.getElementById("root")!).render(
-  getCurrentWindow().label === "wall" ? (
+  ["widgets", "dock"].includes(getCurrentWindow().label) ? (
+    <Accessory dock={getCurrentWindow().label === "dock"} />
+  ) : getCurrentWindow().label === "wall" ? (
     <DesktopScene />
   ) : getCurrentWindow().label === "hud" ? (
     <Hud />
