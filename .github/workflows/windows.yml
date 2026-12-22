@@ -28,7 +28,7 @@ jobs:
           $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $crate = (cargo metadata --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).packages[0].version
           if ($v -ne $crate -or ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -cne "v$v") -or $v -notmatch '^\d+\.\d+\.\d+(-(beta|rc)\.[1-9]\d{0,3})?$') { throw 'Version mismatch' }
-          "RC=$($v.Contains('-rc.'))" >> $env:GITHUB_ENV
+          "NEXUS_IS_RC=$($v.Contains('-rc.'))" >> $env:GITHUB_ENV
           "BETA=$($v.Contains('-beta.'))" >> $env:GITHUB_ENV
       - run: npm ci
       - run: npm run check
@@ -61,7 +61,7 @@ jobs:
           ./installer/build.ps1
           ./installer/test.ps1
       - name: Build and verify Windows Installer
-        if: env.BETA != 'True' && env.RC != 'True'
+        if: env.BETA != 'True' && env.NEXUS_IS_RC != 'True'
         shell: pwsh
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
