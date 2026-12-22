@@ -7,8 +7,33 @@ import { langText as l } from "./Extras";
 import { locale, t } from "./locale";
 import "./gaming.css";
 
-const labels = ["CPU", "GPU", "RAM", "FPS", "CPU °C", "GPU °C"];
-const initial = { alpha: 94, scale: 100, fields: [0, 1, 2, 3] };
+const labels = [
+  "CPU",
+  "GPU",
+  "RAM",
+  "FPS",
+  "CPU °C",
+  "GPU °C",
+  "1% Low",
+  "0.1% Low",
+  "VRAM MB",
+  "GPU MHz",
+  "GPU W",
+  "CPU W",
+  "Ping ms",
+  "Loss %",
+  "Time",
+  "Session",
+  "Music",
+  "Frame ms",
+];
+const initial = {
+  alpha: 94,
+  scale: 100,
+  fields: [0, 1, 2, 3],
+  tone: "#6fe6db",
+  font: "Segoe UI",
+};
 type Prefs = typeof initial;
 export function useGaming(
   profile: string,
@@ -20,6 +45,10 @@ export function useGaming(
 ) {
   const [bus] = useState(() => new BroadcastChannel("nexus-hud"));
   const [prefs, save] = useState<Prefs>(() => loadPref("hud-prefs", initial));
+  const columns = Math.min(
+    prefs.fields.length,
+    Math.floor(900 / ((90 * prefs.scale) / 100)),
+  );
   const [edit, move] = useState(false),
     [shortcut, registered] = useState(false),
     [reset, resetPosition] = useState(0);
@@ -51,8 +80,10 @@ export function useGaming(
         invoke<void>("overlay", {
           show,
           edit,
-          width: Math.round((85 * prefs.fields.length * prefs.scale) / 100),
-          height: Math.round((66 * prefs.scale) / 100),
+          width: Math.round((90 * columns * prefs.scale) / 100),
+          height: Math.round(
+            (66 * Math.ceil(prefs.fields.length / columns) * prefs.scale) / 100,
+          ),
           reset: reposition,
         }),
       )
@@ -119,6 +150,34 @@ export function useGaming(
         </label>
       ))}
       <div className="bar">
+        <input
+          type="color"
+          aria-label="HUD"
+          value={prefs.tone || initial.tone}
+          onChange={(e) => save({ ...prefs, tone: e.target.value })}
+        />
+        <select
+          value={prefs.font || initial.font}
+          onChange={(e) => save({ ...prefs, font: e.target.value })}
+        >
+          {["Segoe UI", "Consolas", "Arial"].map((f) => (
+            <option key={f}>{f}</option>
+          ))}
+        </select>
+        {[
+          ["Minimal", [0, 2, 3]],
+          ["Pro", [3, 6, 7, 17, 0, 1, 2, 12]],
+          ["Thermal", [4, 5, 8, 9, 10, 11]],
+        ].map(([n, a]) => (
+          <button
+            key={String(n)}
+            onClick={() => save({ ...prefs, fields: a as number[] })}
+          >
+            {String(n)}
+          </button>
+        ))}
+      </div>
+      <div className="bar" style={{ flexWrap: "wrap", height: "auto" }}>
         {labels.map((n, i) => {
           const enabled = prefs.fields.includes(i);
           return (
@@ -136,7 +195,12 @@ export function useGaming(
                 })
               }
             >
-              {n}
+              {[
+                l("Время", "Time"),
+                l("Сессия", "Session"),
+                l("Музыка", "Music"),
+                l("Кадр мс", "Frame ms"),
+              ][i - 14] || n}
             </button>
           );
         })}
@@ -157,6 +221,10 @@ export function Hud() {
     return () => bus.close();
   }, []);
   const { prefs, edit, values } = packet;
+  const columns = Math.min(
+    prefs.fields.length,
+    Math.floor(900 / ((90 * prefs.scale) / 100)),
+  );
   return (
     <div
       onMouseDown={(e) => {
@@ -166,15 +234,37 @@ export function Hud() {
       style={{
         zoom: prefs.scale / 100,
         opacity: prefs.alpha / 100,
-        gridTemplateColumns: "repeat(" + prefs.fields.length + ",1fr)",
+        height: 64 * Math.ceil(prefs.fields.length / columns),
+        color: prefs.tone || initial.tone,
+        fontFamily: prefs.font || initial.font,
+        gridTemplateColumns: "repeat(" + columns + ",1fr)",
         borderColor: edit ? "#71ffdb" : undefined,
         cursor: edit ? "move" : "default",
       }}
     >
       {prefs.fields.map((i) => (
-        <div key={i}>
-          {labels[i]}
-          <b>{values[i] ?? "—"}</b>
+        <div key={i} style={{ minWidth: 0, position: "relative" }}>
+          {[
+            l("Время", "Time"),
+            l("Сессия", "Session"),
+            l("Музыка", "Music"),
+            l("Кадр мс", "Frame ms"),
+          ][i - 14] || labels[i]}
+          <b
+            style={{
+              overflow: "hidden",
+              whiteSpace: "nowrap",
+              textOverflow: "ellipsis",
+              fontSize: i >= 15 ? 13 : 16,
+            }}
+          >
+            {values[i] ?? "—"}
+          </b>
+          {i === 17 && values[18] && (
+            <svg width="78" height="14" viewBox="0 0 78 14">
+              <polyline stroke="currentColor" fill="none" points={values[18]} />
+            </svg>
+          )}
         </div>
       ))}
     </div>

@@ -76,6 +76,10 @@ const themes = [
   ["Nebula", "#18122a", "#473462", "#c4a4ff"],
   ["Ember", "#22171a", "#573535", "#ffad78"],
   ["Tide", "#071b23", "#123d48", "#5ce2ed"],
+  ["Midnight", "#080d23", "#192549", "#8baaff"],
+  ["Sakura", "#22121e", "#4f243f", "#ffacc9"],
+  ["Cyberpunk", "#15152b", "#352867", "#f8fb58"],
+  ["Frost", "#0b1c28", "#274252", "#abe3ff"],
   ["OLED", "#000000", "#191919", "#8ac8ff"],
 ];
 export function Appearance({ theme, select, tint, wall, change }: any) {

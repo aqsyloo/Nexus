@@ -23,9 +23,11 @@ type Game = {
   storeId?: string;
   size?: number;
 };
-type Row = { path: string; name: string; app: boolean };
+type Row = { pid?: number; path: string; name: string; app: boolean };
 type Session = { start: number; game: string; duration: string; key?: string };
 interface Props {
+  capture: (pid: number) => void;
+  captureKey: string;
   profiles: Record<string, string>;
   configure: (p: Record<string, string>) => void;
   now: number;
@@ -56,6 +58,8 @@ const keyOf = (g: Game) =>
         ? "epic:" + g.epic
         : normalize(g.path);
 export function Games({
+  capture,
+  captureKey,
   profiles,
   configure,
   now,
@@ -110,6 +114,22 @@ export function Games({
     g.id || g.epic || g.store
       ? [...paths].some((p) => p.startsWith(normalize(g.path) + "\\"))
       : paths.has(normalize(g.path));
+  useEffect(() => {
+    if (!captureKey || paused || !start) return;
+    const target = games.find((g) => keyOf(g) === captureKey);
+    if (!target) return;
+    const path = normalize(target.path);
+    const matches = rows.filter(
+      (r) =>
+        r.pid &&
+        r.app &&
+        r.path &&
+        (target.id || target.epic || target.store
+          ? normalize(r.path).startsWith(path + "\\")
+          : normalize(r.path) === path),
+    );
+    if (matches.length === 1) capture(matches[0].pid!);
+  }, [start, captureKey, rows, paused, games]);
   const [ignored, ignore] = useState<string[]>([]);
   useEffect(() => {
     if (!rows.length || paused || loading) return;
@@ -237,8 +257,8 @@ export function Games({
         </p>
         <p>
           {l(
-            "Профиль действует во время сессии из библиотеки. Эко снижает приоритет Nexus и обновляет данные раз в 5 с. Точный режим обновляет их каждую секунду.",
-            "Profiles apply during library sessions. Eco lowers the priority of Nexus and samples every 5 s. Live samples every second.",
+            "Профиль действует во время сессии из библиотеки. Эко снижает приоритет Nexus и обновляет данные раз в 5 с. Точный режим обновляет их каждую секунду. Game Boost применяет правила Nexus Studio.",
+            "Profiles apply during library sessions. Eco lowers the priority of Nexus and samples every 5 s. Live samples every second. Game Boost uses your Studio rules.",
           )}
         </p>
       </details>
@@ -382,8 +402,8 @@ export function Games({
       {selected && (
         <p>
           {l(
-            "При выборе «Эко» или «Точный» включается автоучёт. Его можно отключить отдельно.",
-            "Choosing Eco or Live turns on auto tracking. You can turn it off independently.",
+            "При выборе «Эко», Game Boost или «Точный» включается автоучёт. Его можно отключить отдельно.",
+            "Choosing Eco, Live or Game Boost turns on auto tracking. You can turn it off independently.",
           )}
         </p>
       )}
@@ -421,6 +441,7 @@ export function Games({
             >
               <option value="default">{l("Обычный", "Default")}</option>
               <option value="eco">{l("Эко", "Eco")}</option>
+              <option value="boost">Game Boost</option>
               <option value="live">{l("Точный", "Live")}</option>
             </select>
             <button

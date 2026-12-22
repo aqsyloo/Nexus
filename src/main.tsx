@@ -80,6 +80,13 @@ import { ArrowDownToLine, HardDriveDownload } from "lucide-react";
 import "./telemetry.css";
 import { Appearance, Board, ProcessIcon } from "./Personalize";
 
+import { Network, useLink } from "./Network";
+import { network } from "./stats";
+import { Radio, Sparkles, Command as CommandIcon } from "lucide-react";
+import { Studio, useActivity } from "./Studio";
+import { Audio, Devices, useMusic } from "./Audio";
+import { Island, useIsland, Command, Boost } from "./Quick";
+import "./next.css";
 const pageLabels = [
   "Процессы",
   "Мониторинг",
@@ -103,6 +110,8 @@ const icons = [
   Library,
   Wrench,
   HardDriveDownload,
+  Radio,
+  Sparkles,
 ];
 const metricLabels = ["CPU", "Память", "Диск", "Сеть", "GPU"],
   colors = ["#50d6ff", "#ae97ff", "#f9bd56", "#55db9b", "#ff83b3"];
@@ -206,6 +215,8 @@ function App() {
       ...pageLabels.map(t),
       l("Инструменты", "Tools"),
       l("Обслуживание", "System Care"),
+      l("Сеть", "Network"),
+      "Nexus Studio",
     ],
     names = metricLabels.map(t);
   effect(() => {
@@ -250,14 +261,60 @@ function App() {
     {},
   );
   const [hud, showHud] = state(false);
-  const profile = start && gameKey ? profiles[gameKey] : "";
+  const selectedProfile = start && gameKey ? profiles[gameKey] : "";
+  const [manual, toggleBoost] = state(false),
+    [autoBoost, automate] = saved("auto-boost", false),
+    [autoFrames, changeFrames] = saved("auto-frames", false),
+    [boostHud, overlay] = saved("boost-hud", false),
+    [level, setLevel] = saved("boost-level", -1),
+    [island, showIsland] = state(false),
+    [command, display] = state(false),
+    [enabled, enableActivity] = saved("activity", false),
+    [remind, reminder] = saved("break", 0),
+    [parallax, moveWall] = saved("parallax", false),
+    [sound, beep] = saved("beep", false),
+    [dynamic, matchCover] = saved("dynamic", false),
+    [recording, report] = state(false);
+  const boosted =
+    manual || !!(start && (autoBoost || selectedProfile === "boost"));
+  const profile = boosted ? "eco" : selectedProfile;
+  const link = useLink();
+  const activity = useActivity(enabled, remind, notify);
+
+  const [tone, paint] = state("");
+  const soundContext = React.useRef<AudioContext | null>(null);
+  effect(() => {
+    paint("");
+    if (!start || !gameKey || !dynamic) return;
+    const url = loadPref<Record<string, string>>("custom-covers", {})[gameKey];
+    if (!url?.startsWith("data:image/")) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 1;
+      const ctx = c.getContext("2d")!;
+      ctx.drawImage(img, 0, 0, 1, 1);
+      const rgb = Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
+      const max = Math.max(...rgb, 1);
+      paint(
+        "rgb(" +
+          rgb.map((x) => Math.round(95 + (150 * x) / max)).join(",") +
+          ")",
+      );
+    };
+    img.src = url;
+    return () => {
+      img.onload = null;
+    };
+  }, [start, gameKey, dynamic]);
   const [tray, inTray] = state(false),
     [ecoTray, ecoMode] = saved("eco-tray", true);
   const [periods, setPeriods] = saved<number[]>(
     "sample-periods",
     [0, 0, 0, 0, 0, 0, 10],
   );
-  const quiet = tray && ecoTray && !start && !hud;
+  const quiet = tray && ecoTray && !start && !hud && !island;
+  const track = useMusic((page === 3 && !tray) || island || hud);
   const [intro, splash] = state(true);
   effect(() => {
     let id = setTimeout(() => splash(false), 1300);
@@ -276,8 +333,10 @@ function App() {
       quiet ? Math.max(n, 10) : profile === "eco" ? Math.max(5, n) : n || base,
     );
   const interval = Math.min(base, ...times);
-  const full = !quiet && (page === 0 || page === 2);
-  const needWindows = page === 8 && !quiet;
+  const full = !quiet && (page === 0 || page === 2 || page === 3);
+  const frameSession = boosted && autoFrames && !!start && !!gameKey;
+  const requested = React.useRef(0);
+  const needWindows = (page === 8 || frameSession) && !quiet;
   effect(() => {
     if (!start) return;
     const save = () => storePref("last-active", Date.now());
@@ -290,6 +349,18 @@ function App() {
     };
   }, [start]);
   const open = (p: number) => {
+    if (sound) {
+      const ctx = (soundContext.current ??= new AudioContext());
+      const osc = ctx.createOscillator(),
+        gain = ctx.createGain();
+      osc.frequency.value = 560;
+      gain.gain.setValueAtTime(0.025, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.07);
+    }
     go(p);
     search("");
     select(-1);
@@ -324,9 +395,12 @@ function App() {
     };
   }, [interval, paused, full, quiet, needWindows, times.join(",")]);
   effect(() => {
-    let t = setInterval(() => tick(Date.now()), start ? 1000 : 30000);
+    let t = setInterval(
+      () => tick(Date.now()),
+      start || hud || island ? 1000 : 30000,
+    );
     return () => clearInterval(t);
-  }, [start]);
+  }, [start, hud, island]);
   effect(() => {
     function key(e: KeyboardEvent) {
       if (e.ctrlKey && e.code === "KeyF") {
@@ -409,15 +483,44 @@ function App() {
     />
   );
 
+  effect(() => {
+    if (!boosted) return;
+    const show = boostHud && !hud;
+    if (show) showHud(true);
+
+    return () => {
+      if (show) showHud(false);
+    };
+  }, [boosted]);
   const telemetry = useTelemetry(
     data,
     quiet ? -1 : page,
     paused,
     start,
-    hud,
+    hud || island,
     periods[6] || 10,
   );
   const pct = (n: number) => (paused || n == null ? "—" : Math.round(n) + "%");
+  const { frame, heat } = telemetry;
+  const showValue = (n: any) => (n == null ? "—" : String(Math.round(n)));
+  const linkStats = network(link.values);
+  const alertText = link.bad
+    ? l("Проблемы с сетью", "Unstable network")
+    : recording
+      ? "● REC"
+      : message;
+  useIsland(
+    island,
+    showIsland,
+    {
+      cpu: pct(data?.metrics[0]),
+      fps: showValue(frame.fps),
+      alert: alertText,
+      title: track?.title,
+      time: new Date(now).toLocaleTimeString(locale),
+    },
+    notify,
+  );
   const hudPanel = useGaming(
     quiet ? "eco" : profile,
     hud,
@@ -434,6 +537,24 @@ function App() {
       ...["cpu", "gpu"].map((k) =>
         telemetry.heat[k] == null ? "—" : Math.round(telemetry.heat[k]) + "°",
       ),
+      frame.running ? showValue(frame.low) : "—",
+      frame.running ? showValue(frame.rare) : "—",
+      ...["used", "graphics", "watts", "power"].map((k) => showValue(heat[k])),
+      showValue(link.last),
+      link.running ? showValue(linkStats.loss) : "—",
+      new Date(now).toLocaleTimeString(locale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+      start ? time(Math.max(0, now - start) / 1000) : "—",
+      track?.title || "—",
+      frame.running ? showValue(frame.frames.at(-1)) : "—",
+      frame.running
+        ? frame.frames
+            .slice(-39)
+            .map((v, i) => 2 * i + "," + (14 - Math.min(14, v * 0.33)))
+            .join(" ")
+        : "",
     ],
   );
   const session = () => {
@@ -508,9 +629,9 @@ function App() {
         (floating ? "floating " : "") +
         (small ? "mini " : "") +
         (dense ? "dense " : "") +
-        (motion ? "" : "still")
+        (motion && !boosted ? "" : "still")
       }
-      style={{ "--accent": accent } as React.CSSProperties}
+      style={{ "--accent": tone || accent } as React.CSSProperties}
     >
       {intro && motion && (
         <div className="nexusIntro">
@@ -519,6 +640,17 @@ function App() {
         </div>
       )}
       {telemetry.modal}
+      <Command
+        pages={pages}
+        open={open}
+        audio={audio}
+        boost={() => toggleBoost(!manual)}
+        hud={() => showHud(!hud)}
+        island={() => showIsland(!island)}
+        show={command}
+        display={display}
+        notify={notify}
+      />
       {floating && (
         <div className="floatBox">
           <div className="bar" data-tauri-drag-region>
@@ -578,6 +710,11 @@ function App() {
         )}
         <div>
           <Btn
+            i={CommandIcon}
+            title="Nexus Command · Ctrl + K"
+            click={() => display(true)}
+          />
+          <Btn
             i={PictureInPicture2}
             title={l("Компактный режим", "Compact mode")}
             click={compactMode}
@@ -613,7 +750,7 @@ function App() {
       </header>
       <nav>
         <Btn i={Menu} title={t("Меню")} click={() => collapse(!small)} />
-        {[7, 8, 2, 1, 0, 3, 4, 10, 9, 5, 6].map((i) => {
+        {[7, 8, 2, 12, 1, 0, 11, 3, 4, 10, 9, 5, 6].map((i) => {
           const name = pages[i];
           const I = icons[i];
           return (
@@ -634,6 +771,16 @@ function App() {
         <section className="bar">
           <h1>{pages[page]}</h1>
           {telemetry.flags}
+          {recording && (
+            <button className="hotFlag" onClick={() => open(12)}>
+              ● REC
+            </button>
+          )}
+          {link.bad && (
+            <button className="hotFlag" onClick={() => open(11)}>
+              <Radio />
+            </button>
+          )}
           {[2, 7, 8].includes(page) && (
             <button
               aria-pressed={hud}
@@ -762,7 +909,53 @@ function App() {
           </div>
         )}
         <article className={page === 7 ? "dashboard" : ""}>
+          {page === 11 && <Network data={data} size={size} link={link} />}
+          <Studio
+            visible={page === 12}
+            report={report}
+            activity={activity}
+            enabled={enabled}
+            enable={enableActivity}
+            reminder={reminder}
+            remind={remind}
+            sessions={sessions}
+            game={game}
+            boost={
+              <Boost
+                capture={autoFrames}
+                changeFrames={changeFrames}
+                active={boosted}
+                manual={manual}
+                toggle={toggleBoost}
+                auto={autoBoost}
+                automate={automate}
+                hud={boostHud}
+                overlay={overlay}
+                level={level}
+                volume={setLevel}
+                island={island}
+                show={showIsland}
+                live={parallax}
+                animate={moveWall}
+                sound={sound}
+                beep={beep}
+                dynamic={dynamic}
+                tint={matchCover}
+              />
+            }
+          />
           <Games
+            captureKey={frameSession ? gameKey : ""}
+            capture={(pid) => {
+              if (telemetry.frame.running || requested.current === start)
+                return;
+              requested.current = start;
+              telemetry
+                .track(pid)
+                .catch(() =>
+                  notify(l("Захват FPS недоступен", "FPS capture unavailable")),
+                );
+            }}
             profiles={profiles}
             configure={configureGames}
             now={now}
@@ -782,7 +975,23 @@ function App() {
             open={() => open(2)}
           />
           {page === 7 && (
-            <div className="home">
+            <div
+              className="home"
+              data-live={parallax && motion && !boosted}
+              onPointerMove={(e) => {
+                if (parallax && motion && !boosted) {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  e.currentTarget.style.setProperty(
+                    "--dx",
+                    ((e.clientX - r.left) / r.width - 0.5) * 18 + "px",
+                  );
+                  e.currentTarget.style.setProperty(
+                    "--dy",
+                    ((e.clientY - r.top) / r.height - 0.5) * 12 + "px",
+                  );
+                }
+              }}
+            >
               {editing && (
                 <div className="choices">
                   {widgetNames.map((n) => (
@@ -1220,32 +1429,47 @@ function App() {
               ))}
             </div>
           )}
-          {page === 3 && (
-            <div className="inner">
-              <h2>
-                <AudioLines /> {t("Громкость Windows")}
-              </h2>
-              {vol >= 0 && (
-                <div className="setting">
-                  <Volume2 />
-                  <input
-                    aria-label={t("Громкость")}
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={vol}
-                    onChange={(e) => {
-                      const n = +e.target.value;
-                      volume(n);
-                      audio(n);
-                    }}
-                  />
-                  {vol}%
-                </div>
-              )}
-              <p>{t("Устройство воспроизведения по умолчанию")}</p>
-            </div>
-          )}
+          <div hidden={page !== 3} className="inner nx">
+            {page === 3 && (
+              <>
+                <h2>
+                  <AudioLines /> {t("Громкость Windows")}
+                </h2>
+                {vol >= 0 && (
+                  <div className="setting">
+                    <Volume2 />
+                    <input
+                      aria-label={t("Громкость")}
+                      type="range"
+                      min="0"
+                      max="100"
+                      value={vol}
+                      onChange={(e) => {
+                        const n = +e.target.value;
+                        volume(n);
+                        audio(n);
+                      }}
+                    />
+                    {vol}%
+                  </div>
+                )}
+                <p>{t("Устройство воспроизведения по умолчанию")}</p>
+                <Audio
+                  suspended={tray}
+                  rows={data?.rows || []}
+                  track={track}
+                  vol={vol}
+                  audio={audio}
+                />
+              </>
+            )}
+            <Devices
+              level={level}
+              volume={volume}
+              boosted={boosted}
+              notify={notify}
+            />
+          </div>
           {page === 4 && (
             <div className="inner">
               <div className="bar">
@@ -1408,7 +1632,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.0
+                Nexus · 0.9.5
               </h2>
               <button
                 onClick={() =>
@@ -1428,7 +1652,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.0</span>
+          <span>v0.9.5</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(
@@ -1457,5 +1681,11 @@ function App() {
 }
 if (getCurrentWindow().label === "main") recoverSession(Date.now());
 createRoot(document.getElementById("root")!).render(
-  getCurrentWindow().label === "hud" ? <Hud /> : <App />,
+  getCurrentWindow().label === "hud" ? (
+    <Hud />
+  ) : getCurrentWindow().label === "island" ? (
+    <Island />
+  ) : (
+    <App />
+  ),
 );

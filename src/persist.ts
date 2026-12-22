@@ -13,7 +13,7 @@ export function validSession(s: any): boolean {
     (s.stats == null ||
       (typeof s.stats === "object" &&
         !Array.isArray(s.stats) &&
-        ["avg", "low", "rare", "cpu", "gpu", "peak"].every(
+        ["avg", "low", "rare", "long", "cpu", "gpu", "peak"].every(
           (k) => s.stats[k] == null || Number.isFinite(s.stats[k]),
         )))
   );
@@ -26,10 +26,24 @@ function valid(key: string, x: any, fallback: any) {
   )
     return false;
   switch (key) {
+    case "boost-level":
+      return Number.isInteger(x) && x >= -1 && x <= 100;
+    case "break":
+      return [0, 20, 30, 45, 60, 90].includes(x);
     case "session-key":
       return !Object.hasOwn(Object.prototype, x);
     case "lang":
       return x === "ru" || x === "en";
+    case "focus-history":
+      return Object.values(x).every(
+        (day: any) =>
+          day &&
+          typeof day === "object" &&
+          Object.values(day).every(Number.isFinite),
+      );
+    case "companions":
+    case "categories":
+      return Object.values(x).every((v) => typeof v === "string");
     case "sessions":
       return x.length <= 100 && x.every(validSession);
     case "sample-periods":
@@ -58,8 +72,11 @@ function valid(key: string, x: any, fallback: any) {
       return (
         Array.isArray(x.fields) &&
         x.fields.length > 0 &&
-        x.fields.length <= 6 &&
-        x.fields.every((v: number) => Number.isInteger(v) && v >= 0 && v < 6) &&
+        x.fields.length <= 18 &&
+        new Set(x.fields).size === x.fields.length &&
+        x.fields.every(
+          (v: number) => Number.isInteger(v) && v >= 0 && v < 18,
+        ) &&
         Number.isFinite(x.scale) &&
         Number.isFinite(x.alpha) &&
         x.scale >= 75 &&

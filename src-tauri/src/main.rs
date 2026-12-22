@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod care;
+mod center;
 mod frames;
 mod gaming;
 mod icons;
@@ -251,16 +252,27 @@ async fn snapshot(
 }
 #[tauri::command]
 fn volume(level: Option<u8>) -> Result<f32, String> {
+    endpoint_volume(level, None).map(|p| p.0)
+}
+fn endpoint_volume(level: Option<u8>, id: Option<&str>) -> Result<(f32, String), String> {
     unsafe {
         let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let result = (|| -> windows::core::Result<f32> {
+        let result = (|| -> windows::core::Result<(f32, String)> {
             let e: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
-            let device = e.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let device = if let Some(id) = id {
+                e.GetDevice(&windows::core::HSTRING::from(id))?
+            } else {
+                e.GetDefaultAudioEndpoint(eRender, eMultimedia)?
+            };
+            let raw = device.GetId()?;
+            let endpoint = raw.to_string();
+            CoTaskMemFree(Some(raw.0.cast()));
+            let endpoint = endpoint?;
             let v: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
             if let Some(n) = level {
                 v.SetMasterVolumeLevelScalar(n.min(100) as f32 / 100., std::ptr::null())?;
             }
-            v.GetMasterVolumeLevelScalar()
+            Ok((v.GetMasterVolumeLevelScalar()?, endpoint))
         })();
         if init.is_ok() {
             CoUninitialize()
@@ -295,9 +307,18 @@ fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
         .manage(Mutex::new(None::<u32>))
+        .manage(gaming::SessionVolume::default())
         .manage(care::Care::default())
         .manage(frames::Frames::default())
         .invoke_handler(tauri::generate_handler![
+            center::probe,
+            center::outputs,
+            center::sleep_pc,
+            center::utility,
+            center::mixer,
+            center::power_plan,
+            center::music,
+            center::foreground,
             care::care_pick,
             care::care_scan,
             care::care_progress,
@@ -318,6 +339,8 @@ fn main() {
             files,
             library::library,
             library::launch_epic,
+            gaming::island,
+            gaming::session_volume,
             gaming::overlay,
             gaming::hud_shortcut,
             library::launch_store,
@@ -333,6 +356,10 @@ fn main() {
         ])
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
+                let _ = w.state::<gaming::SessionVolume>().restore();
+                if let Some(island) = w.get_webview_window("island") {
+                    let _ = island.destroy();
+                }
                 if let Some(hud) = w.get_webview_window("hud") {
                     let _ = hud.destroy();
                 }
@@ -361,6 +388,7 @@ fn main() {
                     }
                     "quit" => {
                         app.state::<frames::Frames>().stop();
+                        let _ = app.state::<gaming::SessionVolume>().restore();
                         app.exit(0)
                     }
                     _ => {}

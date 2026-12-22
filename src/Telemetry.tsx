@@ -17,6 +17,7 @@ type Frames = {
   pid: number;
   running: boolean;
   count: number;
+  long?: number;
   avg: number | null;
   low: number | null;
   rare: number | null;
@@ -203,7 +204,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.0";
+  const current = "0.9.5";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
@@ -316,6 +317,7 @@ export function useTelemetry(
       avg: captured ? frame.avg : null,
       low: captured ? frame.low : null,
       rare: captured ? frame.rare : null,
+      long: captured ? frame.long : null,
     };
   }
   return {

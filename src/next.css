@@ -1,0 +1,356 @@
+#shell[data-theme="Midnight"] {
+  --base: #080d23;
+  --rail: #101832;
+  --panel: #192549;
+  --muted: #a8b8dc;
+}
+#shell[data-theme="Sakura"] {
+  --base: #22121e;
+  --rail: #30192a;
+  --panel: #412139;
+  --muted: #dfb7cd;
+}
+#shell[data-theme="Cyberpunk"] {
+  --base: #101024;
+  --rail: #19152d;
+  --panel: #292052;
+  --muted: #c8b3fa;
+}
+#shell[data-theme="Frost"] {
+  --base: #0b1c28;
+  --rail: #142a39;
+  --panel: #1b3444;
+  --muted: #b0d1e4;
+}
+#shell nav {
+  overflow-y: auto;
+  gap: 3px;
+}
+#shell nav button {
+  flex-shrink: 0;
+  height: clamp(31px, 5.55vh, 40px);
+}
+#shell nav button.active {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 17%, transparent),
+    color-mix(in srgb, var(--accent) 6%, transparent)
+  );
+}
+.home[data-live="true"] .ridge {
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) scale(1.09);
+  transition: transform 0.35s ease-out;
+}
+.themes {
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+}
+.nx {
+  max-width: 1120px;
+  margin: auto;
+  overflow-wrap: anywhere;
+}
+.nx[hidden] {
+  display: none !important;
+}
+.nx .bar,
+.hudSetup .bar {
+  flex-wrap: wrap;
+  height: auto;
+  gap: 8px;
+  justify-content: flex-start;
+  margin: 12px 0;
+}
+.nx h2 {
+  margin: 18px 0 12px;
+  line-height: 1.35;
+}
+.nx p,
+.nx small {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.nxhero,
+.nxmedia section,
+.nx pre,
+.nx textarea {
+  background:
+    radial-gradient(
+      ellipse at 95% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 65%
+    ),
+    color-mix(in srgb, var(--base) 64%, var(--panel));
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  padding: 18px 21px;
+  margin: 12px 0;
+}
+.nxhero h2:first-child {
+  margin-top: 0;
+}
+.nxgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.nxgrid div {
+  background: #ffffff07;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 13px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nxgrid strong {
+  display: block;
+  color: white;
+  font-size: clamp(15px, 1.8vw, 23px);
+  font-weight: 550;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.nxplot {
+  height: 110px;
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  background: repeating-linear-gradient(#ffffff0e 0 1px, transparent 1px 25%);
+  border-bottom: 1px solid var(--edge);
+}
+.nxplot i {
+  flex: 1;
+  max-width: 14px;
+  background: linear-gradient(var(--accent), #7074eb);
+  border-radius: 3px 3px 0 0;
+}
+.nxcalendar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 1fr);
+  gap: 3px;
+  margin: 20px 0;
+}
+.nxcalendar i {
+  background: var(--accent);
+  aspect-ratio: 1;
+  border-radius: 2px;
+}
+.nx select,
+.nx input {
+  max-width: 100%;
+}
+.nx textarea {
+  width: 100%;
+  height: 130px;
+  color: white;
+  font: inherit;
+  resize: vertical;
+}
+.nx pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.nxmeter {
+  background: #ffffff0e;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  margin: 18px 0;
+}
+.nxmeter i {
+  height: 100%;
+  display: block;
+  background: linear-gradient(90deg, #41cbb5, #a8ffae, #ffce79);
+  transition: width 0.15s;
+}
+.nxmedia {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.nxmedia img,
+.nxmedia video {
+  width: 100%;
+  border-radius: 10px;
+}
+.nxmedia a {
+  color: var(--accent);
+}
+.album {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.nxshade {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  z-index: 2000;
+  padding-top: 13vh;
+  background: #05091799;
+  backdrop-filter: blur(7px);
+}
+.nxcmd {
+  width: min(550px, 84vw);
+  max-height: 68vh;
+  overflow: auto;
+  background: var(--rail);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 30px 70px #0006;
+}
+.nxcmd input {
+  flex: 1;
+  background: none;
+  color: white;
+  border: 0;
+  font: 18px "Segoe UI";
+  outline: 0;
+}
+.nxcmd > button {
+  width: 100%;
+  margin-top: 4px;
+  justify-content: start;
+  padding: 15px;
+  height: 40px;
+  background: transparent;
+  border: 0;
+}
+.nxcmd > button:hover,
+.nxcmd > button:first-of-type {
+  background: #ffffff0e;
+  color: var(--accent);
+}
+.island {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 5px 12px 5px 16px;
+  background: #0a1020f2;
+  border-radius: 28px;
+  border: 1px solid #82ead358;
+  font: 13px "Segoe UI";
+  color: white;
+}
+.island b {
+  white-space: nowrap;
+  color: #97f4e3;
+}
+.island span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.island img {
+  width: 27px;
+}
+.island button {
+  border: 0;
+  border-radius: 50%;
+  width: 30px;
+  padding: 6px;
+}
+@media (max-width: 1020px) {
+  #shell main > .bar .day {
+    display: none;
+  }
+  .nx.inner {
+    padding: 16px;
+  }
+  .nxgrid {
+    gap: 6px;
+  }
+  .nxgrid div {
+    padding: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home[data-live="true"] .ridge {
+    transform: none;
+  }
+}
+.nx label.setting input[type="checkbox"] {
+  appearance: none;
+  display: block;
+  flex: 0 0 42px;
+  max-width: 42px;
+  width: 42px;
+  height: 24px;
+  padding: 3px;
+  background: #ffffff20;
+  border: 0;
+  border-radius: 20px;
+  cursor: pointer;
+  margin: 0;
+}
+.nx label.setting input[type="checkbox"]:before {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: #ebf1fa;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+.nx label.setting input[type="checkbox"]:checked {
+  background: var(--accent);
+}
+.nx label.setting input[type="checkbox"]:checked:before {
+  transform: translateX(18px);
+  background: #121729;
+}
+.nx label.setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+  gap: 12px;
+}
+.nx .setting select {
+  max-width: 52%;
+}
+.nx .setting input[type="range"] {
+  margin-left: auto;
+  max-width: 48%;
+}
+.nx .setting select:focus-visible,
+.nx input:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.nx .nxtabs {
+  margin: 0 0 16px;
+}
+.nx .nxtabs button {
+  flex: 1;
+}
+.nxgrid strong {
+  font-variant-numeric: tabular-nums;
+}
+.nxplot small {
+  padding: 7px 10px;
+  background: var(--base);
+  border-radius: 8px;
+}
+.nxhero .bar input:not([type="checkbox"]) {
+  min-width: 170px;
+  flex: 1;
+}
+.nxhero .bar button.on {
+  background: var(--accent);
+  color: #0b1521;
+  font-weight: 600;
+}
+.nx input[type="file"]::file-selector-button {
+  border: 0;
+  padding: 7px 12px;
+  color: var(--accent);
+  background: #ffffff0b;
+  border-radius: 6px;
+}

@@ -1,5 +1,17 @@
 # Nexus changelog
 
+## 0.9.5
+
+- Open Nexus Studio to set up Game Boost, review Game Insights and export a Gaming Wrapped card.
+- Check latency, jitter and packet loss for a host of your choice. Compare DNS lookup times and see active TCP connections by app.
+- Customize the overlay with 18 fields and three presets. Try Nexus Island or open Nexus Command with Ctrl + K.
+- Mix application volumes, save four audio profiles and control compatible media players.
+- Save silent WebM clips and screenshots locally, explore your opt-in activity calendar and find duplicate files.
+
+Game Boost adjusts Nexus itself. It can also trigger the overlay, FPS capture and audio changes when configured. The overlay and live FPS require compatible games and permissions. Audio output automation requires AudioDeviceCmdlets. Clips require WebView2 screen capture support and a VP8 encoder.
+
+This update also includes interrupted-session recovery, checks for damaged preferences, lower idle sampling and four new themes. Windows x64 and Microsoft Edge WebView2 Runtime are required. Both packages are unsigned.
+
 ## 0.9.0
 
 - Open System Care to see how much space each drive has left. Scan a drive, your Downloads folder or a game library of your choice.

@@ -8,7 +8,7 @@ const l = langText;
 function summary(stats: any) {
   if (!stats) return undefined;
   return Object.fromEntries(
-    ["avg", "low", "rare", "cpu", "gpu", "peak"].map((key) => [
+    ["avg", "low", "rare", "long", "cpu", "gpu", "peak"].map((key) => [
       key,
       Number.isFinite(stats[key]) ? stats[key] : null,
     ]),

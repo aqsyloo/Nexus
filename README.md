@@ -21,11 +21,28 @@ Check resource usage, track time in games and control the volume without leaving
 
 ![Nexus Overview with system graphs, the game timer and storage](docs/overview.png)
 
+## Nexus Studio and shortcuts
+
+![Gaming Wrapped and Game Insights with sample sessions](docs/insights.png)
+
+- **Game Boost** reduces Nexus priority and sampling frequency and disables interface motion. Turn it on manually, apply it to every session or choose Game Boost in a game profile. Configure automation before starting the session. Overlay, volume changes and automatic FPS capture are opt-in. Automatic capture requires one matching game process with a visible window, PresentMon and ETW access. Nexus does not suspend other applications or promise an FPS increase.
+- **Insights** uses the most recent 100 sessions. Compare average FPS, lows, frames over 50 ms, CPU and GPU load, and peak temperature when available. Gaming Wrapped ranks playtime within 7, 30 or 365 days. Nexus Share exports a PNG locally. Game Companion stores notes and links by title.
+- **Activity** is off by default. When enabled it samples the foreground executable name every 15 seconds and pauses after a minute without input. Assign categories manually, compare periods, set break reminders or clear the local history. Samples are estimates. Window titles and typed content are excluded.
+- **Clips** requires explicit source selection. The rolling buffer retains up to 15–120 seconds of silent VP8 video at up to 720p and 24 fps, limited to 64 MB. Throttling, encoder support and keyframe boundaries affect the result. Stop recording before closing Nexus. Saved WebM clips and PNG screenshots stay in the local WebView2 gallery until removed or profile data is cleared. Download a copy to keep it outside Nexus.
+- **Windows** shows drive health where available, startup entries, power plans and sleep blockers. Some system queries require additional permissions. Duplicate search reads nonempty files up to 64 MiB from a selected folder and groups matching SHA-256 digests. Nothing is deleted.
+- **Nexus Island** shows status above other windows. Drag it to reposition. Use **Ctrl + K** inside Nexus or **Ctrl + Shift + K** globally when available. Try `fps`, `volume 50`, `mic`, `boost`, `calc` or `sleep 30`. A sleep timer requires confirmation. Reopen Command to cancel it. Closing Nexus ends the timer.
+
+### Network and audio
+
+Start a network test to send ICMP requests to a single IPv4 host. It continues across pages and in the tray until stopped. Three consecutive timeouts are logged locally. ICMP filtering can also cause timeouts. DNS comparison queries example.com using Cloudflare, Google and Quad9. Times include nslookup startup. Open Windows data usage for per-app byte totals or Resource Monitor for live per-app traffic.
+
+The audio mixer controls sessions on the default playback device. Save levels for Gaming, Music, Work or Streaming. In Nexus use **Ctrl + Alt + M** for microphone mute and **Ctrl + Alt + plus/minus** for master volume. Direct output selection and automatic switching use the optional AudioDeviceCmdlets PowerShell module. The Devices shortcut works without the module. End Boost before quitting to restore the prior output. If interrupted, use **Restore device**. Manually changed volume takes precedence over automatic restoration.
+
 ## Make it yours
 
 Choose **Widgets** on the Overview page to add, hide, reorder or resize cards. Drag a handle or use its arrows to move a widget. Select **Done** to return to the dashboard.
 
-In **Settings**, choose Aurora, Nebula, Ember, Tide or OLED, adjust the accent and select a local session background. The image picker accepts JPG, PNG and WebP files up to 16 MB. A dark Mica backdrop is available on supported Windows 11 systems.
+In **Settings**, choose Aurora, Nebula, Ember, Tide, Midnight, Sakura, Cyberpunk, Frost or OLED, adjust the accent and select a local session background. The image picker accepts JPG, PNG and WebP files up to 16 MB. A dark Mica backdrop is available on supported Windows 11 systems.
 
 <details>
 <summary>Preview the Nebula theme and appearance controls</summary>

@@ -14,6 +14,7 @@ struct Stream {
     stopping: bool,
     total: f64,
     count: u64,
+    long_frames: u64,
     bins: BTreeMap<u32, u64>,
     tail: VecDeque<f64>,
     last: Option<Instant>,
@@ -26,6 +27,9 @@ impl Stream {
         }
         self.total += ms;
         self.count += 1;
+        if ms > 50. {
+            self.long_frames += 1;
+        }
         *self
             .bins
             .entry((ms * 100.).round().max(1.) as u32)
@@ -67,7 +71,7 @@ impl Stream {
             && self
                 .last
                 .is_some_and(|t| t.elapsed() < Duration::from_secs(3));
-        json!({"pid":self.pid,"running":self.running,"status":self.status,"count":self.count,
+        json!({"pid":self.pid,"running":self.running,"status":self.status,"count":self.count,"long":self.long_frames,
  "fps":live.then(||1000.*n/ms),"avg":(self.count>0).then(||1000.*self.count as f64/self.total),
  "low":self.low(100),"rare":self.low(1000),"frames":self.tail.iter().skip(self.tail.len().saturating_sub(180)).collect::<Vec<_>>()})
     }
@@ -172,6 +176,7 @@ fn frame_distribution() {
     assert_eq!(s.low(1000), Some(50.));
     assert_eq!(s.count, 1000);
     assert_eq!(s.tail.len(), 600);
+    assert_eq!(s.long_frames, 0);
     assert!((s.low(100).unwrap() - 10000. / 110.).abs() < 0.001)
 }
 fn parse(reader: impl BufRead, mut accept: impl FnMut(f64)) {

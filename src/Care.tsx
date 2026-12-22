@@ -475,7 +475,15 @@ export function Care({
                       <File />
                     )}
                     <span>
-                      <b>{row.name}</b>
+                      <b>
+                        {row.name}
+                        {tab !== 2 &&
+                        row.time > 0 &&
+                        Date.now() - row.time * 1000 > 180 * 86400000
+                          ? " · " +
+                            l("без изменений 180+ дней", "unchanged 180+ days")
+                          : ""}
+                      </b>
                       <small>{row.path}</small>
                     </span>
                   </label>
