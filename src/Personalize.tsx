@@ -74,6 +74,7 @@ const themes = [
   ["Aurora", "#101723", "#1f3345", "#72e6c1"],
   ["Nebula", "#18122a", "#473462", "#c4a4ff"],
   ["Ember", "#22171a", "#573535", "#ffad78"],
+  ["Tide", "#071b23", "#123d48", "#5ce2ed"],
   ["OLED", "#000000", "#191919", "#8ac8ff"],
 ];
 export function Appearance({ theme, select, tint, wall, change }: any) {

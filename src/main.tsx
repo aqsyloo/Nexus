@@ -63,9 +63,11 @@ import { Library } from "lucide-react";
 import { Tools, backup, langText as l } from "./Extras";
 import { Wrench, PictureInPicture2, Maximize2 } from "lucide-react";
 import { LogicalSize } from "@tauri-apps/api/dpi";
+import { useTelemetry, Performance, GamingStats } from "./Telemetry";
 import "./style.css";
 import "./nexus.css";
 import "./themes.css";
+import "./telemetry.css";
 import { Appearance, Board, ProcessIcon } from "./Personalize";
 
 const pageLabels = [
@@ -248,9 +250,9 @@ function App() {
     };
   }, [delay, paused]);
   effect(() => {
-    let t = setInterval(() => tick(Date.now()), 1000);
+    let t = setInterval(() => tick(Date.now()), start ? 1000 : 30000);
     return () => clearInterval(t);
-  }, []);
+  }, [start]);
   effect(() => {
     function key(e: KeyboardEvent) {
       if (e.ctrlKey && e.code === "KeyF") {
@@ -287,17 +289,22 @@ function App() {
     };
   }, [page, folder, refresh]);
   const match = (s: string) => s.toLowerCase().includes(q.trim().toLowerCase());
-  const rows: any[] = (data?.rows ?? [])
-    .filter(
-      (r: any) =>
-        match(r.name + " " + r.pid + " " + (r.path || "")) &&
-        (!only || fav.includes(r.name)),
-    )
-    .sort(
-      (a: any, b: any) =>
-        (desc ? -1 : 1) *
-        (sort === "name" ? a.name.localeCompare(b.name) : a[sort] - b[sort]),
-    );
+  const rows: any[] =
+    page !== 0
+      ? []
+      : (data?.rows ?? [])
+          .filter(
+            (r: any) =>
+              match(r.name + " " + r.pid + " " + (r.path || "")) &&
+              (!only || fav.includes(r.name)),
+          )
+          .sort(
+            (a: any, b: any) =>
+              (desc ? -1 : 1) *
+              (sort === "name"
+                ? a.name.localeCompare(b.name)
+                : a[sort] - b[sort]),
+          );
   const current = rows.find((r) => r.pid === pid);
   const copy = (s: string) =>
     navigator.clipboard
@@ -328,12 +335,14 @@ function App() {
   );
 
   const [gameKey, setKey] = saved("session-key", "");
+  const telemetry = useTelemetry(data, page, paused, start);
   const session = () => {
     if (start) {
       const latest = [
         {
           game: game || "",
           key: gameKey,
+          stats: telemetry.finish(),
           start,
           duration: time((Date.now() - start) / 1000),
         },
@@ -505,6 +514,7 @@ function App() {
       <main>
         <section className="bar">
           <h1>{pages[page]}</h1>
+          {telemetry.flags}
           {page === 7 && (
             <>
               <span className="day">
@@ -598,7 +608,7 @@ function App() {
                       }
                     </small>
                   </div>
-                  <div className="number">
+                  <div className="number" key={str[0]}>
                     {str[0]} <small>{str[1]}</small>
                   </div>
                   <small>
@@ -1029,27 +1039,14 @@ function App() {
             </>
           )}
           {page === 1 && data && (
-            <div className="inner">
-              <h2>
-                {names[idx]} · {metric(data.metrics[idx], idx)}
-              </h2>
-              <p>
-                {t("Последние")} {samples.length} {t("замеров")}
-              </p>
-              <div className="plot">{chart(idx, true)}</div>
-              <p>
-                {
-                  [
-                    t("Загрузка всех логических процессоров"),
-                    t("Занятая физическая память"),
-                    t("Суммарная скорость чтения и записи"),
-                    t("Входящий и исходящий трафик"),
-                    t("Максимальная загрузка одного движка GPU"),
-                  ][idx]
-                }
-              </p>
-            </div>
-          )}
+            <Performance
+              info={telemetry}
+              data={data}
+              index={idx}
+              names={names}
+              colors={colors}
+            />
+          )}{" "}
           {page === 2 && (
             <div className="inner">
               <h2>
@@ -1065,6 +1062,12 @@ function App() {
               <button className="primary" onClick={session}>
                 {start ? t("Завершить сессию") : t("Начать сессию")}
               </button>
+              <GamingStats
+                info={telemetry}
+                rows={data?.rows ?? []}
+                sessions={sessions}
+                start={start}
+              />
               <h2>
                 <History /> {t("История")}
               </h2>
@@ -1220,13 +1223,14 @@ function App() {
                   ))}
                 </select>
               </div>
+              {telemetry.options}
             </div>
           )}
           {page === 6 && (
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.5.0
+                Nexus · 0.6.0
               </h2>
               <button
                 onClick={() =>
@@ -1236,7 +1240,7 @@ function App() {
                 Telegram · @nexusaq <ArrowUpRight />
               </button>
               <p>{t("Системный монитор и игровые инструменты для Windows")}</p>
-              <p>Rust · Tauri · React</p>
+              <p>Rust · Tauri · React · PresentMon</p>
               <p>
                 {t(
                   "Настройки, избранное и история сессий хранятся на этом компьютере.",
@@ -1246,7 +1250,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.5.0</span>
+          <span>v0.6.0</span>
           {message || err || (
             <>
               {data?.host}

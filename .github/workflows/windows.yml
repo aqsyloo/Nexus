@@ -42,6 +42,10 @@ jobs:
           if (Test-Path src-tauri/target/release/WebView2Loader.dll) {
             Copy-Item src-tauri/target/release/WebView2Loader.dll Nexus/
           }
+          Invoke-WebRequest "https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe" -OutFile Nexus/PresentMon.exe
+          Invoke-WebRequest "https://raw.githubusercontent.com/GameTechDev/PresentMon/v2.6.1/LICENSE.txt" -OutFile Nexus/PresentMon-LICENSE.txt
+          if ((Get-FileHash Nexus/PresentMon.exe).Hash -ne "809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a") { throw "Unexpected PresentMon binary" }
+          if ((Get-FileHash Nexus/PresentMon-LICENSE.txt).Hash -ne "4c949341b1893c8c6ad82f7fb4eedf622cd1fd9c22a9af8f19b2dac19d1947b6") { throw "Unexpected PresentMon license" }
           Copy-Item README.md,CHANGELOG.md Nexus/
           Copy-Item docs Nexus/ -Recurse
           Compress-Archive Nexus output/Nexus-Windows-x64.zip

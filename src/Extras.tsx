@@ -4,10 +4,20 @@ import { Camera, Video, Archive, Save, Undo2 } from "lucide-react";
 import { locale } from "./locale";
 export const langText = (ru: string, en: string) => (locale === "en" ? en : ru);
 const l = langText;
+function summary(stats: any) {
+  if (!stats) return undefined;
+  return Object.fromEntries(
+    ["avg", "low", "rare", "cpu", "gpu", "peak"].map((key) => [
+      key,
+      Number.isFinite(stats[key]) ? stats[key] : null,
+    ]),
+  );
+}
 export function backup(history: any[]) {
   return invoke("save_history", {
-    history: history.map(({ game, start, duration }) => ({
+    history: history.map(({ game, start, duration, stats }) => ({
       game,
+      stats: summary(stats),
       start,
       duration,
     })),
@@ -47,7 +57,12 @@ export function Tools({ sessions, restore, auto, toggle, running }: any) {
         throw Error(l("Неверный формат", "Invalid backup"));
       if (sessions.length) await backup(sessions);
       restore(
-        history.map(({ game, start, duration }) => ({ game, start, duration })),
+        history.map(({ game, start, duration, stats }) => ({
+          game,
+          start,
+          duration,
+          stats: summary(stats),
+        })),
       );
       ask(false);
       info(l("История восстановлена", "History restored"));

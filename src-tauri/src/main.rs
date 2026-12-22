@@ -1,6 +1,8 @@
 #![windows_subsystem = "windows"]
+mod frames;
 mod icons;
 mod library;
+mod sensors;
 mod tools;
 use serde_json::{json, Value};
 use std::{
@@ -118,6 +120,7 @@ impl Monitor {
     }
     fn read(&mut self) -> Value {
         self.sys.refresh_all();
+        self.sys.refresh_cpu_frequency();
         self.net.refresh(true);
         self.disks.refresh(false);
         let dt = self.last.elapsed().as_secs_f64().max(0.01);
@@ -147,7 +150,12 @@ impl Monitor {
                 json!({"name":d.mount_point(),"free":d.available_space(),"size":d.total_space()})
             })
             .collect();
-        json!({"rows":rows,"cores":cores,"brand":s.cpus().first().map(|c|c.brand()),"os":System::long_os_version(),"host":System::host_name(),"uptime":System::uptime(),"total":s.total_memory(),"drives":drives,"down":down,"up":up,"metrics":[s.global_cpu_usage(),s.used_memory(),io,down+up,self.gpu.as_ref().and_then(Gpu::peak)]})
+        let logical: Vec<_> = s
+            .cpus()
+            .iter()
+            .map(|c| json!([c.cpu_usage(), c.frequency()]))
+            .collect();
+        json!({"logical":logical,"battery":sensors::battery(),"rows":rows,"cores":cores,"brand":s.cpus().first().map(|c|c.brand()),"os":System::long_os_version(),"host":System::host_name(),"uptime":System::uptime(),"total":s.total_memory(),"drives":drives,"down":down,"up":up,"metrics":[s.global_cpu_usage(),s.used_memory(),io,down+up,self.gpu.as_ref().and_then(Gpu::peak)]})
     }
 }
 #[tauri::command]
@@ -200,8 +208,18 @@ fn telegram() -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
+        .manage(frames::Frames::default())
         .invoke_handler(tauri::generate_handler![
             icons::process_icon,
+            frames::monitor_frames,
+            frames::import_frames,
+            frames::frame_stats,
+            sensors::equipment,
+            sensors::thermal,
+            sensors::ping_test,
+            sensors::export_csv,
+            sensors::check_release,
+            sensors::release_page,
             snapshot,
             volume,
             files,
@@ -214,6 +232,11 @@ fn main() {
             tools::backups,
             library::launch_steam
         ])
+        .on_window_event(|w, e| {
+            if matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
+                w.state::<frames::Frames>().stop()
+            }
+        })
         .setup(|app| {
             let open =
                 tauri::menu::MenuItem::with_id(app, "open", "Открыть Nexus", true, None::<&str>)?;
@@ -232,7 +255,10 @@ fn main() {
                             let _ = w.set_focus();
                         }
                     }
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        app.state::<frames::Frames>().stop();
+                        app.exit(0)
+                    }
                     _ => {}
                 })
                 .build(app)?;

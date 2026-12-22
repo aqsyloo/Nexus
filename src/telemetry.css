@@ -1,0 +1,225 @@
+.inner.perf {
+  padding: 16px 21px;
+}
+.perf h2,
+.fpsBox h2 {
+  margin: 12px 0;
+  font-size: 16px;
+}
+.plotControls span {
+  flex: 1;
+}
+.measures,
+.cores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+  margin: 12px 0;
+}
+.measure,
+.cores > div,
+.comparison {
+  padding: 9px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--edge);
+  background: #ffffff05;
+  min-width: 0;
+}
+.measure b,
+.cores b {
+  display: block;
+  font-weight: 550;
+  font-size: 17px;
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.timeline {
+  position: relative;
+  height: clamp(110px, 17vh, 245px);
+  cursor: crosshair;
+  border-bottom: 1px solid var(--edge);
+  background-size: 10% 25%;
+  background-image:
+    linear-gradient(to right, #ffffff09 1px, transparent 1px),
+    linear-gradient(to bottom, #ffffff0d 1px, transparent 1px);
+}
+.timeline svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  animation: enter 0.22s;
+}
+.timeline > small {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+}
+.cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.cursor b {
+  position: absolute;
+  top: 32%;
+  background: var(--rail);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 8px;
+  white-space: nowrap;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.hardware {
+  gap: 16px;
+  margin-block: 15px;
+  flex-wrap: wrap;
+}
+.hardware h2 {
+  margin: 0 0 5px;
+}
+.hardware > div:last-child {
+  flex: 1;
+}
+.temp {
+  text-align: center;
+}
+.temp > div {
+  display: grid;
+  place-items: center;
+  width: 57px;
+  height: 57px;
+  border-radius: 100%;
+  margin: 0 auto 4px;
+}
+.temp b {
+  width: 47px;
+  height: 47px;
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border-radius: 100%;
+}
+.cores {
+  grid-template-columns: repeat(auto-fit, minmax(146px, 1fr));
+}
+.cores small {
+  font-size: 11px;
+}
+.cores b {
+  font-size: 14px;
+}
+.cores progress {
+  height: 4px;
+}
+.noData {
+  text-align: center;
+  padding: 32px;
+  color: var(--muted);
+}
+.outpath {
+  user-select: text;
+  overflow-wrap: anywhere;
+}
+.hotFlag {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #ffaf7a;
+}
+.fpsBox {
+  padding-block: 6px;
+  margin-top: 15px;
+  border-block: 1px solid var(--edge);
+}
+.fpsBox select {
+  max-width: 48%;
+}
+.fpsBox p {
+  line-height: 1.55;
+}
+.comparison {
+  margin-bottom: 10px;
+}
+.comparison .measures {
+  margin-bottom: 0;
+  grid-template-columns: repeat(6, 1fr);
+}
+.comparison .measure {
+  padding: 6px;
+}
+.comparison .measure b {
+  font-size: 14px;
+}
+.update {
+  flex-wrap: wrap;
+}
+@media (max-width: 1050px) {
+  .measure b {
+    font-size: 14px;
+  }
+  .inner.perf {
+    padding: 12px;
+  }
+  .plotControls button {
+    font-size: 12px;
+  }
+}
+.fpsBox > .bar {
+  flex-wrap: wrap;
+}
+.fpsBox .bar select {
+  max-width: 40%;
+}
+.perf .timeline polyline {
+  transition: stroke 0.25s;
+}
+.measure b {
+  animation: enter 0.2s ease-out;
+}
+#shell[data-theme="Tide"] {
+  --base: #071b23;
+  --rail: #0b2833;
+  --panel: #103542;
+  --muted: #a3c6cf;
+}
+.themes {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.perf,
+.fpsBox {
+  background: linear-gradient(
+    125deg,
+    color-mix(in srgb, var(--accent) 4%, transparent),
+    transparent 40%
+  );
+}
+#shell .cards button:not(.chosen) {
+  background: color-mix(in srgb, var(--panel) 86%, transparent);
+}
+.cards .number,
+.measure b {
+  animation: reading-in 0.2s ease-out;
+}
+@keyframes reading-in {
+  from {
+    transform: translateY(2px);
+    opacity: 0.66;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cards .number,
+  .measure b {
+    animation: none;
+  }
+}
