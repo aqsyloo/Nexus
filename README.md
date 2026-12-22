@@ -41,6 +41,16 @@ Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and a
 - **MSI** installs Nexus for all users with administrator approval. Open Nexus from Start and remove it through Windows Settings → Apps.
 - **Portable ZIP** runs without installation. Extract the entire folder, then open `Nexus.exe`.
 
+## System Care
+
+![System Care showing a storage breakdown for a test folder](docs/system-care.png)
+
+1. Select a drive or choose Downloads, Documents, Videos or Temporary files. **Choose folder** lets you browse a local game library or paste a folder path.
+2. Select **Scan**. You can cancel while it runs. The chart uses logical file sizes. Hard links, compression, inaccessible folders and skipped reparse points can make the total differ from Windows drive usage.
+3. Inspect the 80 largest files or the 20 largest top-level groups. Use the folder icon to reveal a file in Explorer. Scans stay on your computer.
+4. Only **Temporary files → Cleanup** can move files. The list shows up to 300 of the largest eligible files in the Windows temporary directory named Temp. Eligible files are nonempty .tmp, .log or .dmp files last modified at least seven days ago. Hidden, system, read-only and offline files are excluded.
+5. Select files and review the paths before confirming. Nexus checks file metadata and skips locked or changed files. Review the result before emptying the Windows Recycle Bin yourself. Use **Restore** in the Recycle Bin to recover files.
+
 ## Gaming Center
 
 1. Nexus reads Steam and Epic Games manifests and checks Windows registry entries for installed GOG and Ubisoft Connect titles. Use **Rescan games** after installing a title. Launching requires the store client. GOG Galaxy must be in its standard Program Files location. You can also add a running app.

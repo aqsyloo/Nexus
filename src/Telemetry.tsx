@@ -199,7 +199,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.8.0";
+  const current = "0.9.0";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),

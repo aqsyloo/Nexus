@@ -69,7 +69,8 @@ import "./style.css";
 import "./nexus.css";
 import "./themes.css";
 import "./studio.css";
-import { ArrowDownToLine } from "lucide-react";
+import { Care } from "./Care";
+import { ArrowDownToLine, HardDriveDownload } from "lucide-react";
 import "./telemetry.css";
 import { Appearance, Board, ProcessIcon } from "./Personalize";
 
@@ -95,6 +96,7 @@ const icons = [
   LayoutDashboard,
   Library,
   Wrench,
+  HardDriveDownload,
 ];
 const metricLabels = ["CPU", "Память", "Диск", "Сеть", "GPU"],
   colors = ["#50d6ff", "#ae97ff", "#f9bd56", "#55db9b", "#ff83b3"];
@@ -187,7 +189,11 @@ const defaultWidgets = ["Система", "Звук", "Накопители"];
 const widgetNames = [...defaultWidgets, "Заметка"];
 function App() {
   const [lang, changeLang] = saved("lang", "ru");
-  const pages = [...pageLabels.map(t), l("Инструменты", "Tools")],
+  const pages = [
+      ...pageLabels.map(t),
+      l("Инструменты", "Tools"),
+      l("Обслуживание", "System Care"),
+    ],
     names = metricLabels.map(t);
   effect(() => {
     document.documentElement.lang = lang;
@@ -579,7 +585,7 @@ function App() {
       </header>
       <nav>
         <Btn i={Menu} title={t("Меню")} click={() => collapse(!small)} />
-        {[7, 8, 2, 1, 0, 3, 4, 9, 5, 6].map((i) => {
+        {[7, 8, 2, 1, 0, 3, 4, 10, 9, 5, 6].map((i) => {
           const name = pages[i];
           const I = icons[i];
           return (
@@ -1251,6 +1257,7 @@ function App() {
               {!files.some((f) => match(f.name)) && <p>{t("Нет элементов")}</p>}
             </div>
           )}
+          <Care visible={page === 10} drives={data?.drives ?? []} />
           {page === 9 && (
             <Tools
               sessions={sessions}
@@ -1373,7 +1380,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.8.0
+                Nexus · 0.9.0
               </h2>
               <button
                 onClick={() =>
@@ -1393,7 +1400,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.8.0</span>
+          <span>v0.9.0</span>
           {message || err || (
             <>
               {data?.host}

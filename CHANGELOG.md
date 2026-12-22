@@ -1,5 +1,18 @@
 # Nexus changelog
 
+## 0.9.0
+
+- Open System Care to see how much space each drive has left. Scan a drive, your Downloads folder or a game library of your choice.
+- Compare file types in a storage chart and find the biggest folders and files. Reveal a file in Explorer to inspect it.
+- Review older temporary files before cleanup. Nothing is selected by default.
+- Confirm which files to send to the Windows Recycle Bin. Nexus rechecks each file and reports how many it moved or skipped.
+
+**Cleanup scope**
+
+Only the Temporary files scan offers cleanup. It lists up to 300 nonempty .tmp, .log and .dmp files last modified at least seven days ago. Other scans are read-only. You can restore recycled files in Windows. Disk space is reclaimed when the Recycle Bin is emptied.
+
+Nexus requires Windows x64 and Microsoft Edge WebView2 Runtime. Both packages are unsigned.
+
 ## 0.8.0
 
 - Browse your games by cover, revisit recent titles and compare seven-day, 30-day and lifetime playtime. Nexus now detects local GOG and Ubisoft Connect installations.

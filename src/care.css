@@ -1,0 +1,253 @@
+.driveShelf {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 5px;
+}
+.driveShelf button {
+  height: auto;
+  min-width: 212px;
+  flex: 1;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 11px;
+  padding: 15px 18px;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #648ac11e, #5a799008);
+  border: 1px solid var(--edge);
+}
+.driveShelf button[aria-pressed="true"],
+.driveShelf button:hover {
+  border-color: var(--accent);
+}
+.driveShelf button > div:first-child,
+.legend > div,
+.careFile,
+.folderLine,
+.careFile label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.driveShelf strong,
+.legend b,
+.careActions small {
+  margin-left: auto;
+}
+.driveShelf strong {
+  font-size: 17px;
+}
+.driveShelf svg,
+.careNote svg {
+  color: var(--accent);
+}
+.driveShelf small {
+  text-align: left;
+}
+.usage {
+  background: #ffffff13;
+  border-radius: 6px;
+  overflow: hidden;
+  height: 6px;
+}
+.usage i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--accent);
+}
+.careActions,
+.careTabs,
+.cleanBar {
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.careActions select {
+  min-width: 210px;
+  max-width: 36%;
+}
+.careNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 17px;
+  padding: 24px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(120deg, var(--a), #7786ef0b);
+  border-radius: 15px;
+}
+.careNote svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+.careNote b {
+  font-size: 17px;
+}
+.careNote p {
+  line-height: 1.55;
+}
+.careChart {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  padding: 16px 22px;
+  background: #060c191f;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 134px;
+  height: 134px;
+  border-radius: 50%;
+  flex: none;
+}
+.ring > div {
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  text-align: center;
+  width: 109px;
+  height: 109px;
+  background: var(--panel);
+  border-radius: 50%;
+}
+.ring b {
+  font-size: 17px;
+}
+.legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 6%;
+  flex: 1;
+}
+.legend > div {
+  gap: 7px;
+  color: var(--muted);
+}
+.legend b {
+  color: #f6f7ff;
+  font-weight: 550;
+}
+.legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.careFile,
+.folderLine {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.careFile label,
+.careFile span,
+.folderLine .usage {
+  flex: 1;
+  min-width: 0;
+}
+.careFile span > *,
+.folderLine span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.careFile span small {
+  margin-top: 3px;
+}
+.folderLine span {
+  width: 36%;
+}
+.careFile > b,
+.folderLine b {
+  min-width: 90px;
+  text-align: right;
+}
+.careFile label input {
+  max-width: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.care button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.carePaths {
+  max-height: 34vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.careSpin {
+  animation: careRotate 1s linear infinite;
+}
+@keyframes careRotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1020px) {
+  .legend {
+    font-size: 12px;
+    gap: 15px 12px;
+  }
+  .careChart {
+    gap: 16px;
+    padding: 14px;
+  }
+  .ring {
+    width: 118px;
+    height: 118px;
+  }
+  .ring > div {
+    width: 98px;
+    height: 98px;
+  }
+  .ring b {
+    font-size: 14px;
+  }
+}
+@media (max-height: 710px) {
+  nav {
+    gap: 3px;
+    padding-block: 4px;
+  }
+  nav button {
+    height: 36px;
+  }
+}
+.browse .bar {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.browse input {
+  flex: 1;
+  min-width: 120px;
+}
+.browseList {
+  height: 30vh;
+  overflow: auto;
+  background: #0002;
+  border-radius: 10px;
+  padding: 8px;
+}
+.browseList button {
+  width: 100%;
+  justify-content: start;
+  background: none;
+  border: none;
+  text-align: left;
+  overflow: hidden;
+}
+.browseList button:hover {
+  background: var(--a);
+}
+.browseList svg {
+  color: var(--accent);
+  flex: none;
+}
+.browse .bar:last-child {
+  justify-content: end;
+}

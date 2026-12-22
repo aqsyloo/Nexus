@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod care;
 mod frames;
 mod gaming;
 mod icons;
@@ -278,8 +279,14 @@ fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
         .manage(Mutex::new(None::<u32>))
+        .manage(care::Care::default())
         .manage(frames::Frames::default())
         .invoke_handler(tauri::generate_handler![
+            care::care_pick,
+            care::care_scan,
+            care::care_progress,
+            care::care_show,
+            care::care_recycle,
             icons::process_icon,
             frames::monitor_frames,
             frames::import_frames,
