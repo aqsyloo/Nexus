@@ -61,7 +61,7 @@ Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and a
 
 ## Background monitoring
 
-Use the down-arrow button in the title bar to hide Nexus. Right-click its tray icon and choose **Open Nexus** to return. Eco mode in the tray lowers Nexus priority and slows sampling to at most once every ten seconds when no session or overlay is active. Set individual intervals in **Settings → Sensor intervals**. Readings are updated on the first sampling tick after each interval.
+Use the down-arrow button in the title bar to hide Nexus. Right-click its tray icon and choose **Open Nexus** to return. Eco mode in the tray lowers Nexus priority and pauses system sampling when no session, overlay or automatic game tracking is active. With tracking enabled, Nexus continues checking for games every ten seconds while idle. Set individual intervals in **Settings → Sensor intervals**. Readings are updated on the first sampling tick after each interval.
 
 ## Features
 
@@ -69,7 +69,7 @@ Use the down-arrow button in the title bar to hide Nexus. Right-click its tray i
 - **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Visible rows load application icons on demand. Some Windows processes restrict access to their paths and icons.
 - **Compact mode.** Use the picture-in-picture button in the title bar to keep system metrics and the session timer above other windows. Exclusive full-screen games may cover the panel.
 - **Capture shortcuts.** Open Windows Snipping Tool or Xbox Game Bar from Tools. Recording and clips require a compatible Game Bar installation.
-- **History backups.** Create local JSON snapshots of session history or enable automatic snapshots after each session. The files are stored under %LOCALAPPDATA%/local.nexus.desktop/backups. Restore an earlier snapshot from Tools. Backups exclude game save files and do not expire automatically.
+- **History backups.** Create local JSON snapshots of session history or enable automatic snapshots after each session. The files are stored under %LOCALAPPDATA%/local.nexus.desktop/backups. Restore an earlier snapshot from Tools. Backups include game identifiers, which can contain executable paths for manually added games. Backups exclude game save files and do not expire automatically.
 - **Audio and storage.** Adjust the default playback device volume, inspect free space and copy paths from Downloads, Documents or Desktop.
 - **Personalization.** Change the accent color, sample interval, animation settings and dashboard widgets. Settings, notes, favorites and session history stay in the local WebView2 profile.
 

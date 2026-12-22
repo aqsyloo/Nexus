@@ -1,3 +1,4 @@
+import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -196,10 +197,12 @@ type Props = {
 };
 export function Board({ children, order, editing, move }: Props) {
   const [wide, resize] = useState<string[]>(() =>
-    JSON.parse(localStorage.getItem("wide") || "[]"),
+    loadPref<string[]>("wide", []),
   );
   const [target, aim] = useState("");
-  useEffect(() => localStorage.setItem("wide", JSON.stringify(wide)), [wide]);
+  useEffect(() => {
+    storePref("wide", wide);
+  }, [wide]);
   const items = React.Children.toArray(children) as React.ReactElement<any>[];
   const ordered = order.filter((n) =>
     items.some((el) => el.props["data-name"] === n),

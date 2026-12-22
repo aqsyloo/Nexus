@@ -1,3 +1,4 @@
+import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -18,9 +19,7 @@ export function useGaming(
   values: string[],
 ) {
   const [bus] = useState(() => new BroadcastChannel("nexus-hud"));
-  const [prefs, save] = useState<Prefs>(
-    () => JSON.parse(localStorage.getItem("hud-prefs") || "null") || initial,
-  );
+  const [prefs, save] = useState<Prefs>(() => loadPref("hud-prefs", initial));
   const [edit, move] = useState(false),
     [shortcut, registered] = useState(false),
     [reset, resetPosition] = useState(0);
@@ -59,10 +58,9 @@ export function useGaming(
       )
       .catch((e) => report(String(e)));
   }, [show, edit, prefs.fields.length, prefs.scale, reset]);
-  useEffect(
-    () => localStorage.setItem("hud-prefs", JSON.stringify(prefs)),
-    [prefs],
-  );
+  useEffect(() => {
+    storePref("hud-prefs", prefs);
+  }, [prefs]);
   useEffect(() => {
     if (!show) return;
     const send = () => bus.postMessage({ values, prefs, edit });

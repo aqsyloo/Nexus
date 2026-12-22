@@ -1,4 +1,5 @@
 import { Update } from "./Update";
+import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -57,10 +58,10 @@ const value = (n: any, i: number) =>
 const average = (a: number[]) =>
   a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 function pref<T>(key: string, initial: T) {
-  const [x, set] = useState<T>(
-    () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
-  );
-  useEffect(() => localStorage.setItem(key, JSON.stringify(x)), [x]);
+  const [x, set] = useState<T>(() => loadPref(key, initial));
+  useEffect(() => {
+    storePref(key, x);
+  }, [x]);
   return [x, set] as const;
 }
 export function useTelemetry(
@@ -71,8 +72,9 @@ export function useTelemetry(
   hud: boolean,
   heatDelay: number,
 ) {
-  const [rows, record] = useState<Sample[]>([]),
-    [hardware, hw] = useState<any>({}),
+  const history = useRef<Sample[]>([]);
+  const [, redraw] = useState(0);
+  const [hardware, hw] = useState<any>({}),
     [heat, setHeat] = useState<any>({}),
     [frame, frames] = useState<Frames>(empty);
   const [lhm, provider] = pref("lhm", false),
@@ -154,10 +156,14 @@ export function useTelemetry(
         data.battery?.level ?? null,
         frame.fps,
       ];
-    record((old) => [
-      ...old.filter((r) => Number(r[0]) > now - 1800000).slice(-1800),
-      point,
-    ]);
+    const buffer = history.current;
+    while (
+      buffer.length &&
+      (buffer.length >= 1801 || Number(buffer[0][0]) <= now - 1800000)
+    )
+      buffer.shift();
+    buffer.push(point);
+    if (page === 1) redraw((n) => n + 1);
     if (start) {
       if (totals.current.start !== start)
         totals.current = { start, points: 0, cpu: 0, gpu: 0, gpus: 0, peak: 0 };
@@ -176,10 +182,7 @@ export function useTelemetry(
     try {
       const version = await invoke<string>("check_release");
       tag(version);
-      localStorage.setItem(
-        "release-check",
-        JSON.stringify([Date.now(), version]),
-      );
+      storePref("release-check", [Date.now(), version]);
     } catch {
       tag("error");
     } finally {
@@ -189,9 +192,10 @@ export function useTelemetry(
   useEffect(() => {
     if (!automatic) return;
     const run = () => {
-      const [stamp, version] = JSON.parse(
-        localStorage.getItem("release-check") || "[0,null]",
-      );
+      const [stamp, version] = loadPref<[number, string]>("release-check", [
+        0,
+        "",
+      ]);
       if (Date.now() - stamp >= 86400000) checkNow();
       else tag(version);
     };
@@ -315,7 +319,7 @@ export function useTelemetry(
     };
   }
   return {
-    rows,
+    rows: history.current,
     hardware,
     heat,
     frame,

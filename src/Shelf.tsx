@@ -1,3 +1,4 @@
+import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useState } from "react";
 import { locale, t } from "./locale";
 import { langText as l } from "./Extras";
@@ -5,12 +6,8 @@ import { Gamepad2 } from "lucide-react";
 type Played = { game: string; key?: string; start: number; duration: string };
 type Totals = { total: number; last: number; days: Record<string, number> };
 export function playtime(sessions: Played[]) {
-  const db: Record<string, Totals> = JSON.parse(
-    localStorage.getItem("library-hours") || "{}",
-  );
-  const seen = new Set<number>(
-    JSON.parse(localStorage.getItem("counted-sessions") || "[]"),
-  );
+  const db = loadPref<Record<string, Totals>>("library-hours", {});
+  const seen = new Set(loadPref<number[]>("counted-sessions", []));
   const cutoff = new Date();
   cutoff.setDate(cutoff.getDate() - 29);
   cutoff.setHours(0, 0, 0, 0);
@@ -40,11 +37,8 @@ export function playtime(sessions: Played[]) {
     for (const entry of Object.values(db))
       for (const day of Object.keys(entry.days))
         if (+day < +cutoff) delete entry.days[day];
-    localStorage.setItem("library-hours", JSON.stringify(db));
-    localStorage.setItem(
-      "counted-sessions",
-      JSON.stringify([...seen].slice(-2000)),
-    );
+    if (storePref("library-hours", db))
+      storePref("counted-sessions", [...seen].slice(-2000));
   }
   return db;
 }

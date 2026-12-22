@@ -1,6 +1,12 @@
 /// <reference types="vite/client" />
 import { locale, t, setLocale } from "./locale";
 
+import {
+  recoverSession,
+  storageWarning,
+  read as loadPref,
+  write as storePref,
+} from "./persist";
 import React, { useEffect as effect, useState as state } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -119,10 +125,10 @@ const metric = (n: number, i: number) =>
       ? fmt(n) + " %"
       : size(n) + (i === 1 ? "" : t("/с"));
 function saved<T>(key: string, initial: T) {
-  const [x, set] = state<T>(
-    () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
-  );
-  effect(() => localStorage.setItem(key, JSON.stringify(x)), [x]);
+  const [x, set] = state<T>(() => loadPref(key, initial));
+  effect(() => {
+    storePref(key, x);
+  }, [x]);
   return [x, set] as const;
 }
 function Btn({ i: I, title, click, on = false }: any) {
@@ -188,6 +194,13 @@ function Detail({ icon: I, title, value, sub, color = 0 }: any) {
 const defaultWidgets = ["Система", "Звук", "Накопители"];
 const widgetNames = [...defaultWidgets, "Заметка"];
 function App() {
+  const [storageIssue, flagStorage] = state(storageWarning);
+  effect(() => {
+    const on = () => flagStorage(true);
+    window.addEventListener("nexus-storage-warning", on);
+    if (storageWarning()) on();
+    return () => window.removeEventListener("nexus-storage-warning", on);
+  }, []);
   const [lang, changeLang] = saved("lang", "ru");
   const pages = [
       ...pageLabels.map(t),
@@ -263,7 +276,19 @@ function App() {
       quiet ? Math.max(n, 10) : profile === "eco" ? Math.max(5, n) : n || base,
     );
   const interval = Math.min(base, ...times);
-  const full = page === 0 || page === 2;
+  const full = !quiet && (page === 0 || page === 2);
+  const needWindows = page === 8 && !quiet;
+  effect(() => {
+    if (!start) return;
+    const save = () => storePref("last-active", Date.now());
+    save();
+    const timer = setInterval(save, 15000);
+    window.addEventListener("pagehide", save);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [start]);
   const open = (p: number) => {
     go(p);
     search("");
@@ -275,10 +300,13 @@ function App() {
       timer: number;
     async function read() {
       try {
+        const tracking = loadPref<string[]>("track-games", []).length > 0;
+        if (quiet && !tracking) return;
         const d = await invoke<any>("snapshot", {
           periods: times,
           full,
-          tracking: (localStorage.getItem("track-games") || "[]") !== "[]",
+          tracking,
+          needWindows,
         });
         if (done) return;
         set(d);
@@ -294,7 +322,7 @@ function App() {
       done = true;
       clearTimeout(timer);
     };
-  }, [interval, paused, full, times.join(",")]);
+  }, [interval, paused, full, quiet, needWindows, times.join(",")]);
   effect(() => {
     let t = setInterval(() => tick(Date.now()), start ? 1000 : 30000);
     return () => clearInterval(t);
@@ -383,7 +411,7 @@ function App() {
 
   const telemetry = useTelemetry(
     data,
-    page,
+    quiet ? -1 : page,
     paused,
     start,
     hud,
@@ -416,7 +444,7 @@ function App() {
           key: gameKey,
           stats: telemetry.finish(),
           start,
-          duration: time((Date.now() - start) / 1000),
+          duration: time(Math.max(0, Date.now() - start) / 1000),
         },
         ...sessions,
       ].slice(0, 100);
@@ -1401,12 +1429,22 @@ function App() {
         </article>
         <footer>
           <span>v0.9.0</span>
-          {message || err || (
-            <>
-              {data?.host}
-              <span>{data && t("В работе ") + time(data.uptime)}</span>
-            </>
-          )}
+          {(storageIssue && (
+            <button onClick={() => flagStorage(false)}>
+              {l(
+                "Проверьте локальные данные: ошибка чтения или записи",
+                "Local data could not be read or saved",
+              )}{" "}
+              ×
+            </button>
+          )) ||
+            message ||
+            err || (
+              <>
+                {data?.host}
+                <span>{data && t("В работе ") + time(data.uptime)}</span>
+              </>
+            )}
           <button onClick={() => pause(!paused)}>
             <em />
             {paused ? t("Пауза") : t("Обновление каждые ") + interval + t(" с")}
@@ -1417,6 +1455,7 @@ function App() {
     </div>
   );
 }
+if (getCurrentWindow().label === "main") recoverSession(Date.now());
 createRoot(document.getElementById("root")!).render(
   getCurrentWindow().label === "hud" ? <Hud /> : <App />,
 );

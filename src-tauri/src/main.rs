@@ -108,6 +108,7 @@ struct Monitor {
     net: Networks,
     disks: Disks,
     gpu: Option<Gpu>,
+    last_processes: Option<Instant>,
     last: [Option<Instant>; 6],
     rates: [f64; 3],
     gpu_value: Option<f64>,
@@ -116,7 +117,8 @@ struct Monitor {
 impl Monitor {
     fn new() -> Self {
         Self {
-            sys: System::new_all(),
+            sys: System::new(),
+            last_processes: None,
             net: Networks::new_with_refreshed_list(),
             disks: Disks::new_with_refreshed_list(),
             gpu: Gpu::open(),
@@ -126,7 +128,7 @@ impl Monitor {
             battery: Value::Null,
         }
     }
-    fn read(&mut self, periods: [u32; 6], full: bool, tracking: bool) -> Value {
+    fn read(&mut self, periods: [u32; 6], full: bool, tracking: bool, need_windows: bool) -> Value {
         let now = Instant::now();
         let elapsed: [f64; 6] =
             std::array::from_fn(|i| self.last[i].map(|t| (now - t).as_secs_f64()).unwrap_or(1.));
@@ -169,42 +171,55 @@ impl Monitor {
         if due[5] {
             self.battery = sensors::battery()
         }
-        let process_fields =
-            sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::OnlyIfNotSet);
-        self.sys.refresh_processes_specifics(
-            sysinfo::ProcessesToUpdate::All,
-            true,
-            if full {
-                process_fields.with_cpu().with_memory()
-            } else {
-                process_fields
-            },
-        );
+        let include = full || tracking || need_windows;
+        if include
+            || self
+                .last_processes
+                .is_none_or(|t| t.elapsed().as_secs() >= 10)
+        {
+            self.last_processes = Some(now);
+            let process_fields =
+                sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::OnlyIfNotSet);
+            self.sys.refresh_processes_specifics(
+                sysinfo::ProcessesToUpdate::All,
+                true,
+                if full {
+                    process_fields.with_cpu().with_memory()
+                } else {
+                    process_fields
+                },
+            );
+        }
         let s = &self.sys;
 
         let cores = s.cpus().len().max(1);
         let mut visible = HashSet::<u32>::new();
-        unsafe {
-            let _ = EnumWindows(
-                Some(collect_window),
-                LPARAM(&mut visible as *mut _ as isize),
-            );
+        if full || need_windows {
+            unsafe {
+                let _ = EnumWindows(
+                    Some(collect_window),
+                    LPARAM(&mut visible as *mut _ as isize),
+                );
+            }
         }
-        let rows: Vec<_> = s
-            .processes()
-            .values()
-            .filter_map(|p| {
-                let pid = p.pid().as_u32();
-                let app = visible.contains(&pid);
-                if !full && !app {
-                    return tracking.then(|| json!({"path":p.exe()}));
-                }
-                Some(json!({
-                    "pid":pid, "app":app, "name":p.name().to_string_lossy(), "path":p.exe(),
-                    "cpu":p.cpu_usage()/cores as f32, "ram":p.memory(), "age":p.run_time()
-                }))
-            })
-            .collect();
+        let rows: Vec<_> = if !include {
+            Vec::new()
+        } else {
+            s.processes()
+                .values()
+                .filter_map(|p| {
+                    let pid = p.pid().as_u32();
+                    let app = visible.contains(&pid);
+                    if !full && !app {
+                        return tracking.then(|| json!({"path":p.exe()}));
+                    }
+                    Some(json!({
+                        "pid":pid, "app":app, "name":p.name().to_string_lossy(), "path":p.exe(),
+                        "cpu":p.cpu_usage()/cores as f32, "ram":p.memory(), "age":p.run_time()
+                    }))
+                })
+                .collect()
+        };
         let [down, up, io] = self.rates;
         let drives: Vec<_> = self
             .disks
@@ -226,12 +241,13 @@ async fn snapshot(
     periods: [u32; 6],
     full: bool,
     tracking: bool,
+    need_windows: bool,
     state: tauri::State<'_, Mutex<Option<Monitor>>>,
 ) -> Result<Value, String> {
     let mut guard = state.lock().map_err(|_| "Ошибка мониторинга")?;
     Ok(guard
         .get_or_insert_with(Monitor::new)
-        .read(periods, full, tracking))
+        .read(periods, full, tracking, need_windows))
 }
 #[tauri::command]
 fn volume(level: Option<u8>) -> Result<f32, String> {
@@ -359,15 +375,18 @@ fn main() {
 fn live_snapshot() {
     let mut m = Monitor::new();
     std::thread::sleep(std::time::Duration::from_secs(1));
-    let v = m.read([1; 6], true, true);
+    let v = m.read([1; 6], true, true, true);
     assert!(v["total"].as_u64().unwrap() > 0);
     assert!(!v["rows"].as_array().unwrap().is_empty());
-    let light = m.read([60; 6], false, false);
+    let light = m.read([60; 6], false, false, true);
     assert_eq!(light["metrics"], v["metrics"]);
     assert!(light["rows"]
         .as_array()
         .unwrap()
         .iter()
         .all(|r| r["app"] == true));
+    let overview = m.read([60; 6], false, false, false);
+    assert!(overview["rows"].as_array().unwrap().is_empty());
+    assert!(overview["count"].as_u64().unwrap() > 0);
     println!("{}", v["metrics"]);
 }

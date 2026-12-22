@@ -2,6 +2,7 @@ import { playtime, summary, Cover, TotalsPanel, thumbnail } from "./Shelf";
 import { Week } from "./Gaming";
 import { langText as l } from "./Extras";
 import { t } from "./locale";
+import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -39,13 +40,10 @@ interface Props {
   open: () => void;
 }
 function local<T>(key: string, initial: T) {
-  const [value, set] = useState<T>(
-    () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
-  );
-  useEffect(
-    () => localStorage.setItem(key, JSON.stringify(value)),
-    [key, value],
-  );
+  const [value, set] = useState<T>(() => loadPref(key, initial));
+  useEffect(() => {
+    storePref(key, value);
+  }, [key, value]);
   return [value, set] as const;
 }
 const normalize = (p: string) => p.replaceAll("/", "\\").toLowerCase();
@@ -90,13 +88,23 @@ export function Games({
   useEffect(() => {
     refresh();
   }, []);
-  const paths = new Set(
-    rows.filter((r) => r.path).map((r) => normalize(r.path)),
+  const paths = React.useMemo(
+    () =>
+      new Set(
+        (visible || track.length ? rows : [])
+          .filter((r) => r.path)
+          .map((r) => normalize(r.path)),
+      ),
+    [rows, visible, track.length],
   );
-  const games = [...steam, ...manual].sort(
-    (a, b) =>
-      Number(stars.includes(keyOf(b))) - Number(stars.includes(keyOf(a))) ||
-      a.name.localeCompare(b.name),
+  const games = React.useMemo(
+    () =>
+      [...steam, ...manual].sort(
+        (a, b) =>
+          Number(stars.includes(keyOf(b))) - Number(stars.includes(keyOf(a))) ||
+          a.name.localeCompare(b.name),
+      ),
+    [steam, manual, stars],
   );
   const active = (g: Game) =>
     g.id || g.epic || g.store
@@ -122,7 +130,12 @@ export function Games({
     }
     const next = running.find((g) => !ignored.includes(keyOf(g)));
     if (!start && next) {
-      localStorage.setItem("auto-game", keyOf(next));
+      try {
+        localStorage.setItem("auto-game", keyOf(next));
+      } catch {
+        info(l("Недостаточно места для настроек", "Settings storage is full"));
+        return;
+      }
       begin(next.name, keyOf(next));
     }
   }, [rows, start, loading, track, paused]);

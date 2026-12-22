@@ -386,7 +386,7 @@ textarea {
   min-height: 78px;
 }
 .mist {
-  animation: drift 18s ease-in-out infinite alternate;
+  animation: drift 2s ease-out both;
 }
 @keyframes drift {
   to {

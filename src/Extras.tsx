@@ -1,3 +1,4 @@
+import { validSession } from "./persist";
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Camera, Video, Archive, Save, Undo2 } from "lucide-react";
@@ -15,7 +16,8 @@ function summary(stats: any) {
 }
 export function backup(history: any[]) {
   return invoke("save_history", {
-    history: history.map(({ game, start, duration, stats }) => ({
+    history: history.map(({ game, key, start, duration, stats }) => ({
+      key,
       game,
       stats: summary(stats),
       start,
@@ -45,19 +47,13 @@ export function Tools({ sessions, restore, auto, toggle, running }: any) {
       if (
         !Array.isArray(history) ||
         history.length > 100 ||
-        history.some(
-          (s) =>
-            !s ||
-            typeof s.game !== "string" ||
-            !Number.isSafeInteger(s.start) ||
-            typeof s.duration !== "string" ||
-            !/^\d+:\d\d:\d\d$/.test(s.duration),
-        )
+        history.some((s) => !validSession(s))
       )
         throw Error(l("Неверный формат", "Invalid backup"));
       if (sessions.length) await backup(sessions);
       restore(
-        history.map(({ game, start, duration, stats }) => ({
+        history.map(({ game, key, start, duration, stats }) => ({
+          key,
           game,
           start,
           duration,
@@ -96,8 +92,8 @@ export function Tools({ sessions, restore, auto, toggle, running }: any) {
       </h2>
       <p>
         {l(
-          "Локальные файлы JSON в папке данных Nexus. Содержат названия игр, время начала и длительность. Игровые сохранения не копируются.",
-          "Local JSON files in the Nexus data folder contain game titles, start times and durations. Game saves are excluded.",
+          "В локальных копиях JSON хранятся названия и идентификаторы игр, время и статистика сессий. Для игр, добавленных вручную, сохраняется путь к файлу. Игровые сохранения не копируются.",
+          "Local JSON backups include game titles, IDs, session times and statistics. Manually added games include the executable path. Game saves are excluded.",
         )}
       </p>
       <label className="setting">
