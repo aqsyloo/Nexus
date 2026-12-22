@@ -54,7 +54,23 @@ export function Hud() {
 }
 
 type Entry = { start: number; duration: string; game: string };
-export function Week({ sessions, now }: { sessions: Entry[]; now: number }) {
+export function Week({
+  sessions,
+  now,
+  open,
+}: {
+  sessions: Entry[];
+  now: number;
+  open?: () => void;
+}) {
+  const [game, filter] = useState("");
+  const titles = Array.from(
+    new Set(sessions.map((s) => s.game).filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b));
+  const selected = titles.includes(game) ? game : "";
+  const entries = selected
+    ? sessions.filter((s) => s.game === selected)
+    : sessions;
   const days = Array.from({ length: 8 }, (_, i) => {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);
@@ -62,7 +78,7 @@ export function Week({ sessions, now }: { sessions: Entry[]; now: number }) {
     return d;
   });
   const totals = days.slice(0, 7).map((day, i) =>
-    sessions.reduce((sum, s) => {
+    entries.reduce((sum, s) => {
       const end =
         s.start +
         1000 * s.duration.split(":").reduce((v, n) => 60 * v + Number(n), 0);
@@ -85,7 +101,22 @@ export function Week({ sessions, now }: { sessions: Entry[]; now: number }) {
       <div>
         <small>{l("За 7 дней", "Last 7 days")}</small>
         <strong>{duration(total)}</strong>
-        <small>{l("По истории сессий", "From saved sessions")}</small>
+        {open ? (
+          <button className="weeklyLink" onClick={open}>
+            {l("Библиотека", "Gaming Center")} ↗
+          </button>
+        ) : (
+          <select
+            aria-label={l("Статистика игры", "Game statistics")}
+            value={selected}
+            onChange={(e) => filter(e.target.value)}
+          >
+            <option value="">{l("Все сессии", "All sessions")}</option>
+            {titles.map((title) => (
+              <option key={title}>{title}</option>
+            ))}
+          </select>
+        )}
       </div>
       <div className="days">
         {totals.map((v, i) => (

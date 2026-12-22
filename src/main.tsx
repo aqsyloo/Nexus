@@ -707,7 +707,7 @@ function App() {
                 ) : (
                   <Ridge />
                 )}
-                <Week sessions={sessions} now={now} />
+                <Week sessions={sessions} now={now} open={() => open(8)} />
                 <div className="session">
                   <div className="eyebrow">
                     <Gamepad2 />

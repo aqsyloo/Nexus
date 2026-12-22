@@ -85,8 +85,9 @@ function caption(notes) {
   if (tag === "v0.6.0")
     text +=
       "\nLive capture requires ETW permissions. Sensor availability varies by device.\n";
-  text +=
-    "\nWindows x64 · Portable\nExtract the ZIP and run Nexus.exe.\n\n#Nexus #Windows #Update";
+  text += installer
+    ? "\nWindows x64 · MSI or portable ZIP\n\n#Nexus #Windows #Update"
+    : "\nWindows x64 · Portable\nExtract the ZIP and run Nexus.exe.\n\n#Nexus #Windows #Update";
   if (/[^\x20-\x7e\n•·–—’“”…]/u.test(text))
     throw Error("Review English release copy");
   return text;
@@ -108,6 +109,11 @@ if (
   )
 )
   throw Error("A published stable Windows ZIP is required");
+const installer = release.assets.find(
+  (a) =>
+    a.state === "uploaded" &&
+    a.browser_download_url === download.replace(/\.zip$/, ".msi"),
+);
 const notes = release.body || "";
 if (notes.includes("<!-- nexus-telegram:")) {
   console.log(
@@ -136,7 +142,10 @@ form.set(
   JSON.stringify({
     inline_keyboard: [
       [
-        { text: "Download", url: download },
+        ...(installer
+          ? [{ text: "Installer", url: installer.browser_download_url }]
+          : []),
+        { text: installer ? "Portable ZIP" : "Download", url: download },
         { text: "GitHub", url: release.html_url },
       ],
     ],

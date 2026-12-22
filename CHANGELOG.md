@@ -1,5 +1,19 @@
 # Nexus changelog
 
+## 0.7.0
+
+- Find installed Steam and Epic Games titles in Gaming Center and launch them through their store.
+- See your last seven days of playtime on the dashboard. Open Gaming Center to filter the chart by game.
+- Choose a profile for each game. Eco lowers the priority of Nexus and samples every five seconds. Live refreshes every second.
+- Check CPU, GPU and memory use over windowed games. The click-through overlay also shows FPS during live PresentMon capture.
+- Install Nexus from the new MSI or keep using the portable ZIP.
+
+**Getting started**
+
+Enable auto tracking or start a library timer to activate a profile. Totals use up to 100 saved sessions. The overlay may be hidden in exclusive fullscreen. Live FPS requires ETW permissions.
+
+The MSI installs for all users and requires administrator approval. Both packages are unsigned and require Microsoft Edge WebView2 Runtime.
+
 ## 0.6.0
 
 - Explore 1, 5, 15 or 30 minutes of system metrics, inspect points on a graph and export the selected window to CSV.

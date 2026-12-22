@@ -17,7 +17,7 @@
 
 Check resource usage, track time in games and control the volume without leaving your dashboard. Switch between English and Russian in **Settings → Language**. Nexus saves your choices locally.
 
-[Download the latest ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)
+[Windows installer](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.msi) · [Portable ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)
 
 ![Nexus Overview with system graphs, the game timer and storage](docs/overview.png)
 
@@ -36,17 +36,23 @@ In **Settings**, choose Aurora, Nebula, Ember, Tide or OLED, adjust the accent a
 
 ## Getting started
 
-1. Download the ZIP from the latest release and extract the entire folder.
-2. Launch `Nexus.exe`. If the archive includes `WebView2Loader.dll`, keep it beside the executable.
-3. Choose widgets on the Overview page to customize your dashboard.
+Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and are unsigned.
 
-Microsoft Edge WebView2 Runtime is required. The portable builds are unsigned. Nexus does not need administrator privileges.
+- **MSI** installs Nexus for all users with administrator approval. Open Nexus from Start and remove it through Windows Settings → Apps.
+- **Portable ZIP** runs without installation. Extract the entire folder, then open `Nexus.exe`.
+
+## Gaming Center
+
+1. Open Gaming Center to scan local Steam and Epic Games manifests. Use **Rescan games** after installing a title. Other games can be added from running windows.
+2. Pick a profile for a game. **Default** follows your refresh settings. **Eco** lowers the priority of the Nexus process and samples every five seconds. **Live** samples every second. These settings affect Nexus only.
+3. Enable **Auto tracking** before launching the game or use **Timer** in its library row. The profile ends with the session. Automatic tracking requires active monitoring and supports one session at a time.
+4. Open the seven-day chart from Overview to filter by game title. Playtime comes from the last 100 completed Nexus sessions. The chart splits sessions crossing midnight by local date.
+5. Toggle **Overlay** from Overview, Gaming Center or Game session. The click-through window shows CPU, GPU and RAM. Start live PresentMon capture in Game session for FPS. Exclusive fullscreen may cover the overlay.
 
 ## Features
 
 - **System monitor.** Track CPU, memory, disk, network and GPU activity. Click a metric to inspect up to 30 minutes of measurements. GPU readings depend on the driver and show the busiest engine.
 - **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Visible rows load application icons on demand. Some Windows processes restrict access to their paths and icons.
-- **Game library.** Discover local Steam games or add a running app by selecting its window. Steam handles game launches. Enable automatic tracking per game or start a manual timer. Tracking requires active monitoring and supports one session at a time. Totals cover the last 100 saved sessions.
 - **Compact mode.** Use the picture-in-picture button in the title bar to keep system metrics and the session timer above other windows. Exclusive full-screen games may cover the panel.
 - **Capture shortcuts.** Open Windows Snipping Tool or Xbox Game Bar from Tools. Recording and clips require a compatible Game Bar installation.
 - **History backups.** Create local JSON snapshots of session history or enable automatic snapshots after each session. The files are stored under %LOCALAPPDATA%/local.nexus.desktop/backups. Restore an earlier snapshot from Tools. Backups exclude game save files and do not expire automatically.

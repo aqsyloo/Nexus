@@ -119,3 +119,20 @@
     }
   }
 }
+.weekly .weeklyLink {
+  background: none;
+  color: var(--accent);
+  font-size: 12px;
+  padding: 0;
+  border: 0;
+  height: auto;
+}
+.weekly .weeklyLink:hover {
+  text-decoration: underline;
+}
+.games .weekly select {
+  width: clamp(135px, 20vw, 245px);
+}
+.games .weekly .days {
+  gap: clamp(5px, 1vw, 14px);
+}
