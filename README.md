@@ -21,6 +21,22 @@ Check resource usage, track time in games and control the volume without leaving
 
 ![Nexus Overview with system graphs, the game timer and storage](docs/overview.png)
 
+## Nexus Wallpaper Engine
+
+![Aurora preview and scene controls in Nexus](docs/glass.png)
+
+Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws one surface behind the desktop icons for the current session. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. If Explorer restarts, reapply the scene. Fullscreen detection targets the primary display.
+
+- Choose Aurora, Afterglow or Silk. Adjust playback speed and the frame limit for built-in animations.
+- Import one JPEG, PNG or WebP image up to 32 MiB, or a WebView2-compatible MP4 or WebM video. Videos loop silently. Nexus stores a local copy. Stop an active file before replacing it. **Remove from Nexus** leaves the original intact.
+- Configure automatic pauses for battery power, fullscreen apps and Nexus game sessions.
+
+## Nexus Glass
+
+In **Settings → Nexus Glass**, choose Dashboard, Minimal, Gaming, Professional or Bento. Customize corners, panel opacity, accent saturation, typography and transition speed. A custom Overview image takes precedence over the animated scene. Theme exports include the palette and Glass preferences. Images and videos stay on your device.
+
+Right-click a sidebar tab to pin it. Drag within a group or use **Settings → Sidebar** to reorder and hide tabs. In **Performance**, select a compatible comparison series and use Ctrl + scroll on the plot to change the time range. Press Esc to close an expanded chart.
+
 ## Nexus Studio and shortcuts
 
 ![Gaming Wrapped and Game Insights with sample sessions](docs/insights.png)

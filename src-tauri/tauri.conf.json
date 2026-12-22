@@ -1,6 +1,6 @@
 {
   "productName": "Nexus",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "identifier": "local.nexus.desktop",
   "build": { "frontendDist": "../dist" },
   "app": {
@@ -12,7 +12,7 @@
         "minWidth": 930,
         "minHeight": 620,
         "decorations": false,
-        "transparent": true,
+        "dragDropEnabled": false,"transparent": true,
         "windowEffects": { "effects": ["micaDark"] }
       }
     ],

@@ -212,7 +212,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.6";
+  const current = "0.9.7";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
@@ -357,11 +357,15 @@ function Stat({ name, text }: { name: string; text: string }) {
   );
 }
 function Plot({
+  compare = [],
+  comparison = "",
   points,
   format,
   color,
   cap,
 }: {
+  compare?: [number, number][];
+  comparison?: string;
   points: [number, number][];
   format: (n: number) => string;
   color: string;
@@ -369,21 +373,26 @@ function Plot({
 }) {
   const [cursor, at] = useState<number | null>(null);
   if (!points.length) return <div className="noData">{t("Нет данных")}</div>;
-  const max = cap || Math.max(1, ...points.map((p) => p[1])) * 1.1;
+  const max =
+    cap ||
+    Math.max(1, ...compare.map((p) => p[1]), ...points.map((p) => p[1])) * 1.1;
   const first = points[0][0],
     last = points[points.length - 1][0],
     span = Math.max(1, last - first);
-  const line = points
-    .map(([x, y]) =>
-      [((x - first) * 1000) / span, 150 - (146 * y) / max].join(","),
-    )
-    .join(" ");
+  const path = (points: [number, number][]) =>
+    points
+      .map(([x, y]) =>
+        [((x - first) * 1000) / span, 150 - (146 * y) / max].join(","),
+      )
+      .join(" ");
+  const line = path(points);
   const hovered =
     cursor == null
       ? null
       : points.reduce((best, p) =>
           Math.abs(p[0] - cursor) < Math.abs(best[0] - cursor) ? p : best,
         );
+  const second = compare.find((p) => p[0] === hovered?.[0]);
   const stamp = (n: number) =>
     n > 1e10 ? new Date(n).toLocaleTimeString(locale) : "#" + (n + 1);
   const pos = hovered ? ((hovered[0] - first) * 100) / span : 0;
@@ -418,12 +427,26 @@ function Plot({
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
           />
+          {compare.length > 0 && (
+            <polyline
+              points={path(compare)}
+              stroke="#ffd387"
+              fill="none"
+              strokeWidth="2"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
         <small>{format(max)}</small>
         {hovered && (
           <div className="cursor" style={{ left: pos + "%" }}>
             <b style={pos > 65 ? { right: 4 } : { left: 4 }}>
               {stamp(hovered[0])} · {format(hovered[1])}
+              {second && (
+                <em style={{ display: "block", color: "#ffd387" }}>
+                  {comparison} · {format(second[1])}
+                </em>
+              )}
             </b>
           </div>
         )}
@@ -467,6 +490,15 @@ export function Performance({
   names: string[];
   colors: string[];
 }) {
+  const [other, pair] = useState(0),
+    [big, expand] = useState(false);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") expand(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
   const [minutes, range] = pref("minutes", 5),
     [status, message] = useState(""),
     [series, pick] = useState(index + 1),
@@ -496,6 +528,18 @@ export function Performance({
     l("Батарея", "Battery"),
     "FPS",
   ];
+  const peers = (
+    [
+      [1, 5, 10],
+      [4, 6, 7],
+      [8, 9],
+    ].find((a) => a.includes(series)) || []
+  ).filter((n) => n !== series);
+  const comp = peers.includes(other)
+    ? rows
+        .filter((r) => r[series] != null && r[other] != null)
+        .map((r) => [r[0], r[other]] as [number, number])
+    : [];
   const ram = h.ram?.[0];
   const types: Record<number, string> = {
     20: "DDR",
@@ -513,68 +557,116 @@ export function Performance({
       : undefined;
   return (
     <div className="inner perf">
-      <div className="bar plotControls">
-        {opts.map((n) => (
-          <button
-            key={n}
-            className={series === n ? "on" : ""}
-            onClick={() => pick(n)}
-          >
-            {labels[n]}
-          </button>
-        ))}
-        <span />
-        <select
-          aria-label={l("Период", "Time range")}
-          value={minutes}
-          onChange={(e) => range(+e.target.value)}
-        >
-          {[1, 5, 15, 30].map((m) => (
-            <option key={m} value={m}>
-              {m} {t("мин")}
-            </option>
+      <div className={big ? "plotStage largePlot" : "plotStage"}>
+        <div className="bar plotControls">
+          {opts.map((n) => (
+            <button
+              key={n}
+              className={series === n ? "on" : ""}
+              onClick={() => pick(n)}
+            >
+              {labels[n]}
+            </button>
           ))}
-        </select>
-        <button
-          disabled={!rows.length}
-          onClick={() =>
-            invoke<string>("export_csv", { rows })
-              .then(message)
-              .catch(() => message(l("Ошибка экспорта", "Export failed")))
-          }
-        >
-          <Download />
-          CSV
-        </button>
-      </div>
-      {status && <p className="outpath">{status}</p>}
-      <div className="measures">
-        {[
-          l("Текущее", "Current"),
-          l("Минимум", "Minimum"),
-          l("Среднее", "Average"),
-          l("Максимум", "Maximum"),
-        ].map((name, i) => (
-          <Stat
-            key={i}
-            name={name}
-            text={
-              values.length
-                ? value(
-                    [
-                      rows[rows.length - 1]?.[series],
-                      Math.min(...values),
-                      average(values),
-                      Math.max(...values),
-                    ][i],
-                    series,
-                  )
-                : "—"
+          <span />
+          {peers.length > 0 && (
+            <select
+              aria-label={l("Сравнить", "Compare")}
+              value={peers.includes(other) ? other : 0}
+              onChange={(e) => pair(+e.target.value)}
+            >
+              <option value={0}>{l("Сравнить", "Compare")}</option>
+              {peers.map((n) => (
+                <option value={n} key={n}>
+                  + {labels[n]}
+                </option>
+              ))}
+            </select>
+          )}
+          <button
+            title={l("Развернуть или свернуть график", "Toggle expanded chart")}
+            onClick={() => expand(!big)}
+          >
+            {big ? "Esc" : "⛶"}
+          </button>
+          <select
+            aria-label={l("Период", "Time range")}
+            value={minutes}
+            onChange={(e) => range(+e.target.value)}
+          >
+            {[1, 5, 15, 30].map((m) => (
+              <option key={m} value={m}>
+                {m} {t("мин")}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={!rows.length}
+            onClick={() =>
+              invoke<string>("export_csv", { rows })
+                .then(message)
+                .catch(() => message(l("Ошибка экспорта", "Export failed")))
             }
+          >
+            <Download />
+            CSV
+          </button>
+        </div>
+        {status && <p className="outpath">{status}</p>}
+        <div className="measures">
+          {[
+            l("Текущее", "Current"),
+            l("Минимум", "Minimum"),
+            l("Среднее", "Average"),
+            l("Максимум", "Maximum"),
+          ].map((name, i) => (
+            <Stat
+              key={i}
+              name={name}
+              text={
+                values.length
+                  ? value(
+                      [
+                        rows[rows.length - 1]?.[series],
+                        Math.min(...values),
+                        average(values),
+                        Math.max(...values),
+                      ][i],
+                      series,
+                    )
+                  : "—"
+              }
+            />
+          ))}
+        </div>
+        <div
+          onWheel={(e) => {
+            if (e.ctrlKey) {
+              const list = [1, 5, 15, 30];
+              range(
+                list[
+                  Math.max(
+                    0,
+                    Math.min(3, list.indexOf(minutes) + Math.sign(e.deltaY)),
+                  )
+                ],
+              );
+            }
+          }}
+        >
+          <Plot
+            points={points}
+            compare={comp}
+            comparison={labels[other]}
+            format={format}
+            color={colors[index]}
+            cap={scale}
           />
-        ))}
+        </div>
+        {peers.includes(other) && !comp.length && (
+          <small>{l("Нет общих замеров", "No overlapping samples")}</small>
+        )}
       </div>
-      <Plot points={points} format={format} color={colors[index]} cap={scale} />
       {index === 0 && (
         <>
           <div className="bar hardware">

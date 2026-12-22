@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 0.9.7
+
+- Preview Aurora, Afterglow and Silk in Nexus Wallpaper Engine or use a local photo or muted video.
+- Pause desktop motion during gaming sessions, fullscreen apps or battery use. Choose a speed and limit built-in scenes to 10–30 FPS.
+- Personalize Nexus Glass with five Overview layouts, page backgrounds, custom colors and shareable .nexustheme files.
+- Pin, hide and reorder sidebar tabs. Expand the compact menu on hover.
+- Compare matching metrics in Performance, expand the chart and zoom with Ctrl + scroll.
+
+Desktop playback is experimental and depends on Explorer. Apply a wallpaper each time you launch Nexus. Stop playback or exit Nexus to reveal your Windows background.
+
 ## 0.9.6
 
 - Try Nexus Setup, the new Windows x64 EXE installer. Choose English or Russian, pick a folder and add an optional desktop shortcut.

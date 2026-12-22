@@ -26,6 +26,12 @@ function valid(key: string, x: any, fallback: any) {
   )
     return false;
   switch (key) {
+    case "engine":
+      return (
+        [10, 15, 20, 30].includes(x.fps) &&
+        [0.5, 1, 1.5, 2].includes(x.speed) &&
+        ["full", "game", "battery"].every((k) => typeof x[k] === "boolean")
+      );
     case "boost-level":
       return Number.isInteger(x) && x >= -1 && x <= 100;
     case "break":

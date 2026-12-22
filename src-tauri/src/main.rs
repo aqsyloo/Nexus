@@ -7,6 +7,7 @@ mod icons;
 mod library;
 mod sensors;
 mod tools;
+mod wall;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
@@ -349,6 +350,8 @@ fn main() {
             files,
             library::library,
             library::launch_epic,
+            wall::wallpaper,
+            wall::wall_status,
             gaming::island,
             gaming::session_volume,
             gaming::overlay,
@@ -367,6 +370,9 @@ fn main() {
         .on_window_event(|w, e| {
             if w.label() == "main" && matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
                 let _ = w.state::<gaming::SessionVolume>().restore();
+                if let Some(wall) = w.get_webview_window("wall") {
+                    let _ = wall.destroy();
+                }
                 if let Some(island) = w.get_webview_window("island") {
                     let _ = island.destroy();
                 }

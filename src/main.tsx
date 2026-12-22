@@ -87,6 +87,17 @@ import { Studio, useActivity } from "./Studio";
 import { Audio, Devices, useMusic } from "./Audio";
 import { Island, useIsland, Command, Boost } from "./Quick";
 import "./next.css";
+import "./glass.css";
+import { Wallpaper } from "lucide-react";
+import { glass, sidebar, validGlass, validSidebar } from "./glassPrefs";
+import { GlassSettings, Sidebar } from "./Glass";
+import { SceneView, useMedia, Scene } from "./Scenes";
+import {
+  useWallpaper,
+  DesktopScene,
+  WallpaperPage,
+  defaults,
+} from "./Wallpaper";
 const pageLabels = [
   "Процессы",
   "Мониторинг",
@@ -112,6 +123,7 @@ const icons = [
   HardDriveDownload,
   Radio,
   Sparkles,
+  Wallpaper,
 ];
 const metricLabels = ["CPU", "Память", "Диск", "Сеть", "GPU"],
   colors = ["#50d6ff", "#ae97ff", "#f9bd56", "#55db9b", "#ff83b3"];
@@ -245,6 +257,7 @@ function App() {
       l("Обслуживание", "System Care"),
       l("Сеть", "Network"),
       "Nexus Studio",
+      l("Обои", "Wallpapers"),
     ],
     names = metricLabels.map(t);
   effect(() => {
@@ -612,6 +625,15 @@ function App() {
     }
   };
   const [widgets, configure] = saved("home-widgets", defaultWidgets);
+  const [storedGlass, setGlass] = saved("glass", glass),
+    [storedRail, update] = saved("sidebar", sidebar),
+    [rev, refreshTab] = state(0),
+    [options, configureWall] = saved("engine", defaults);
+  const g = validGlass(storedGlass) ? storedGlass : glass,
+    rail = validSidebar(storedRail) ? storedRail : sidebar;
+  const back = useMedia("tab-" + page, rev),
+    engine = useWallpaper(!!start, options),
+    hour = new Date(now).getHours();
   const [theme, selectTheme] = saved("theme", "Aurora"),
     [wall, background] = saved("wallpaper", "");
   const [note, write] = saved("quick-note", "");
@@ -657,15 +679,32 @@ function App() {
   return (
     <div
       id="shell"
-      data-theme={theme}
+      data-theme={g.auto && (hour >= 20 || hour < 8) ? "Midnight" : theme}
+      data-layout={g.layout}
       className={
         (floating ? "floating " : "") +
         (small ? "mini " : "") +
         (dense ? "dense " : "") +
         (motion && !boosted ? "" : "still")
       }
-      style={{ "--accent": tone || accent } as React.CSSProperties}
+      style={
+        {
+          "--accent":
+            g.saturation === 100
+              ? tone || accent
+              : "hsl(from " +
+                (tone || accent) +
+                " h calc(s * " +
+                g.saturation / 100 +
+                ") l)",
+          "--radius": g.radius + "px",
+          "--opacity": g.opacity + "%",
+          "--duration": 16000 / g.speed + "ms",
+          "--font": g.font,
+        } as React.CSSProperties
+      }
     >
+      {back && <img className="backdrop" alt="" src={back.url} />}
       {intro && motion && (
         <div className="nexusIntro">
           <img src={logo} alt="" />
@@ -781,25 +820,16 @@ function App() {
           <Btn i={X} title={t("Закрыть")} click={() => w().close()} />
         </div>
       </header>
-      <nav>
+      <Sidebar
+        rail={rail}
+        update={update}
+        icons={icons}
+        pages={pages}
+        page={page}
+        open={open}
+      >
         <Btn i={Menu} title={t("Меню")} click={() => collapse(!small)} />
-        {[7, 8, 2, 12, 1, 0, 11, 3, 4, 10, 9, 5, 6].map((i) => {
-          const name = pages[i];
-          const I = icons[i];
-          return (
-            <button
-              key={i}
-              aria-current={page === i ? "page" : undefined}
-              className={page === i ? "active" : ""}
-              onClick={() => open(i)}
-              title={name}
-            >
-              <I />
-              <span>{name}</span>
-            </button>
-          );
-        })}
-      </nav>
+      </Sidebar>
       <main>
         <section className="bar">
           <h1>{pages[page]}</h1>
@@ -942,6 +972,13 @@ function App() {
           </div>
         )}
         <article className={page === 7 ? "dashboard" : ""}>
+          {page === 13 && (
+            <WallpaperPage
+              engine={engine}
+              change={configureWall}
+              suspended={tray}
+            />
+          )}
           {page === 11 && <Network data={data} size={size} link={link} />}
           <Studio
             visible={page === 12}
@@ -1048,8 +1085,17 @@ function App() {
               <section className="hero">
                 {wall ? (
                   <img className="ridge photo" src={wall} alt="" />
-                ) : (
+                ) : g.hero === "Classic" ? (
                   <Ridge />
+                ) : (
+                  <div className="ridge scene">
+                    <SceneView
+                      scene={g.hero as Scene}
+                      wide
+                      fps={12}
+                      paused={!motion || !g.live || boosted || tray}
+                    />
+                  </div>
                 )}
                 <Week sessions={sessions} now={now} open={() => open(8)} />
                 <div className="session">
@@ -1564,6 +1610,18 @@ function App() {
                 wall={wall}
                 change={background}
               />
+              <GlassSettings
+                g={g}
+                set={setGlass}
+                rail={rail}
+                update={update}
+                pages={pages}
+                theme={theme}
+                select={selectTheme}
+                accent={accent}
+                tint={tint}
+                refresh={refreshTab}
+              />
               <label className="setting">
                 {t("Язык")}
                 <select
@@ -1668,7 +1726,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.6
+                Nexus · 0.9.7
               </h2>
               <button
                 onClick={() =>
@@ -1688,7 +1746,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.6</span>
+          <span>v0.9.7</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(
@@ -1717,7 +1775,9 @@ function App() {
 }
 if (getCurrentWindow().label === "main") recoverSession(Date.now());
 createRoot(document.getElementById("root")!).render(
-  getCurrentWindow().label === "hud" ? (
+  getCurrentWindow().label === "wall" ? (
+    <DesktopScene />
+  ) : getCurrentWindow().label === "hud" ? (
     <Hud />
   ) : getCurrentWindow().label === "island" ? (
     <Island />
