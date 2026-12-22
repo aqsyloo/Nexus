@@ -19,7 +19,7 @@ strong{font-size:${tag.length > 9 ? 65 : 94}px;letter-spacing:-3px;background:li
 footer{position:absolute;bottom:73px;display:flex;align-items:center;gap:22px;color:#b5c5e1;font-weight:400}
 i{width:5px;height:5px;border-radius:50%;background:#79deff}
 </style><main><header>NEW RELEASE</header><h1>Nexus</h1><strong>${tag}</strong>
-<footer>Windows x64<i></i>${tag.includes("-rc.") ? "Beyond RC" : tag.includes("-beta.") ? "Beyond Beta" : tag === "v0.9.9" ? "Wallpaper Studio" : tag === "v0.9.8" ? "Desktop Studio" : tag === "v0.9.7" ? "Wallpaper Engine" : tag === "v0.9.6" ? "Nexus Setup" : tag === "v0.9.5" ? "Nexus Studio" : tag === "v0.9.0" ? "System Care" : "Release notes"}<i></i>@nexusaq</footer><img src="data:image/png;base64,${logo}"></main>`;
+<footer>Windows x64<i></i>${tag === "v1.0.0" ? "Beyond 1.0" : tag.includes("-rc.") ? "Beyond RC" : tag.includes("-beta.") ? "Beyond Beta" : tag === "v0.9.9" ? "Wallpaper Studio" : tag === "v0.9.8" ? "Desktop Studio" : tag === "v0.9.7" ? "Wallpaper Engine" : tag === "v0.9.6" ? "Nexus Setup" : tag === "v0.9.5" ? "Nexus Studio" : tag === "v0.9.0" ? "System Care" : "Release notes"}<i></i>@nexusaq</footer><img src="data:image/png;base64,${logo}"></main>`;
 writeFileSync("card.html", page);
 execFileSync(
   process.env.CHROME || "google-chrome",

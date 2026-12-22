@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 1.0.0
+
+- Compare 1% lows with up to five earlier runs of the same game in Nexus Intelligence.
+- Build layered wallpapers with captions, cursor glow and audio effects at up to 144 FPS.
+- Save clips and screenshots from the recording overlay.
+- Pick a first-launch profile and add Game Lab, Traffic or Focus to Overview.
+- Upgrade from 0.9.9 with Setup and restore the previous build from Settings if needed.
+
+Stable uses the existing stable profile. Beta and RC users can transfer preferences through Settings → Diagnostics. Export wallpaper projects and extension packs separately. Session history stays in the original profile.
+
 ## 1.0.0-rc.1
 
 - Install Nexus Beyond RC separately from stable Nexus or try the portable ZIP. Both use your existing Beta profile.

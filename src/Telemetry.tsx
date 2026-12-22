@@ -193,7 +193,7 @@ export function useTelemetry(
     try {
       const version = await invoke<string>("check_release");
       tag(version);
-      storePref("rc-release-check", [Date.now(), version]);
+      storePref("release-check", [Date.now(), version]);
     } catch {
       tag("error");
     } finally {
@@ -203,7 +203,7 @@ export function useTelemetry(
   useEffect(() => {
     if (!automatic) return;
     const run = () => {
-      const [stamp, version] = loadPref<[number, string]>("rc-release-check", [
+      const [stamp, version] = loadPref<[number, string]>("release-check", [
         0,
         "",
       ]);
@@ -214,7 +214,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "1.0.0-rc.1";
+  const current = "1.0.0";
   const newer = newerVersion(current, release);
   const [setup, detect] = useState<{ installed: boolean; backup: string }>(),
     [autoInstall, allow] = pref("setup-updates", false),
@@ -240,18 +240,18 @@ export function useTelemetry(
   }, [setup, restore, automatic, autoInstall, newer]);
   const updates = (
     <>
-      <h2>{l("Обновления", "Updates")} · Beyond RC</h2>
+      <h2>{l("Обновления", "Updates")} · Beyond</h2>
       <p>
         {l(
-          "Канал RC 1.0 · Стабильная версия устанавливается отдельно.",
-          "RC 1.0 channel · Stable releases install separately.",
+          "Стабильный канал. Обновления доступны на GitHub.",
+          "Stable channel. Get updates from GitHub Releases.",
         )}
       </p>
       {setup && !setup.installed && (
         <p>
           {l(
-            "Для установки обновлений при выходе используйте установщик Beyond RC.",
-            "Use Beyond RC Setup for updates on exit.",
+            "Для установки обновлений при выходе используйте установщик Nexus Setup.",
+            "Use Nexus Setup for updates on exit.",
           )}
         </p>
       )}

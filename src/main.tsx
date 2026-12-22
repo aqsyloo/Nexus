@@ -269,7 +269,18 @@ function App() {
     if (storageWarning()) on();
     return () => window.removeEventListener("nexus-storage-warning", on);
   }, []);
-  const [welcomed, welcomeDone] = saved("beyond-welcome", false);
+  // Existing stable profiles should keep their preferences on upgrade.
+  const [existingProfile] = state(() => {
+    try {
+      return (
+        localStorage.getItem("glass") !== null &&
+        localStorage.getItem("lang") !== null
+      );
+    } catch {
+      return false;
+    }
+  });
+  const [welcomed, welcomeDone] = saved("beyond-welcome", existingProfile);
   const [lang, changeLang] = saved("lang", "ru");
   const pages = [
       ...pageLabels.map(t),
@@ -2024,7 +2035,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 1.0.0-rc.1
+                Nexus · 1.0.0
               </h2>
               <button
                 onClick={() =>
@@ -2044,7 +2055,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v1.0.0-rc.1</span>
+          <span>v1.0.0</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(

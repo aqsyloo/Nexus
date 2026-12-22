@@ -52,7 +52,7 @@ export function Intelligence({ run, runs }: { run: any; runs: any[] }) {
               "Медиана прошлых замеров этой игры",
               "Previous median for this game",
             )}{" "}
-            · {median?.toFixed(1)} FPS　·　{count} {l("зам.", "runs")}
+            · {median?.toFixed(1)} FPS　·　{count} {l("зам.", count === 1 ? "run" : "runs")}
           </small>
         </>
       ) : (

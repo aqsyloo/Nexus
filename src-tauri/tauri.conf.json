@@ -1,7 +1,7 @@
 {
   "productName": "Nexus",
-  "version": "1.0.0-rc.1",
-  "identifier": "local.nexus.beyond.beta",
+  "version": "1.0.0",
+  "identifier": "local.nexus.desktop",
   "build": { "frontendDist": "../dist" },
   "app": {
     "windows": [

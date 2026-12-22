@@ -26,6 +26,19 @@ function Test-InstalledFiles {
         if ((Get-FileHash "Nexus\$name").Hash -ne (Get-FileHash "$folder\$name").Hash) {throw "Invalid $name"}
     }
 }
+if ($expected -eq '1.0.0') {
+    # Exercise the actual upgrade path and restore the old executable on the disposable runner.
+    $oldSetup = Join-Path $env:RUNNER_TEMP 'Nexus-Setup-0.9.9.exe'
+    Invoke-WebRequest 'https://github.com/aqsyloo/Nexus/releases/download/v0.9.9/Nexus-Setup-x64.exe' -OutFile $oldSetup
+    if ((Get-FileHash $oldSetup).Hash -ne '16D04A5500D5873DA50150D512793084AA03FA2543948950A5AE659355169DCB') { throw '0.9.9 setup checksum mismatch' }
+    Invoke-SetupCheck $oldSetup
+    $oldHash=(Get-FileHash (Join-Path $folder 'Nexus.exe')).Hash
+    Invoke-SetupCheck $install
+    Test-InstalledFiles
+    if ((Get-ItemProperty $key).BackupVersion -ne '0.9.9') {throw 'Expected a 0.9.9 backup'}
+    $restoreOld=Start-Process -FilePath $remove -ArgumentList '/restore','/quiet' -WindowStyle Hidden -PassThru
+    if (!$restoreOld.WaitForExit(60000) -or $restoreOld.ExitCode -ne 0 -or (Get-FileHash (Join-Path $folder 'Nexus.exe')).Hash -ne $oldHash) {throw '0.9.9 binary restore failed'}
+}
 Invoke-SetupCheck $install
 Test-InstalledFiles
 if((Get-ItemProperty $key).DisplayVersion -ne $expected){throw 'Version mismatch'}
