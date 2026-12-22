@@ -1,0 +1,226 @@
+#![windows_subsystem = "windows"]
+use serde_json::{json, Value};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::Mutex,
+    time::Instant,
+};
+use sysinfo::{Disks, Networks, System};
+use tauri::{menu::MenuBuilder, tray::TrayIconBuilder, Manager};
+use windows::{
+    core::{w, BOOL, PCWSTR},
+    Win32::{
+        Foundation::{HWND, LPARAM},
+        Media::Audio::{Endpoints::IAudioEndpointVolume, *},
+        System::{Com::*, Performance::*},
+        UI::WindowsAndMessaging::*,
+    },
+};
+
+struct Gpu(PDH_HQUERY, PDH_HCOUNTER);
+// The query is accessed serially under the sampler mutex.
+unsafe impl Send for Gpu {}
+impl Drop for Gpu {
+    fn drop(&mut self) {
+        unsafe {
+            PdhCloseQuery(self.0);
+        }
+    }
+}
+impl Gpu {
+    fn open() -> Option<Self> {
+        unsafe {
+            let mut q = Default::default();
+            if PdhOpenQueryW(PCWSTR::null(), 0, &mut q) != 0 {
+                return None;
+            }
+            let mut gpu = Self(q, Default::default());
+            if PdhAddEnglishCounterW(
+                q,
+                w!(r"\GPU Engine(*)\Utilization Percentage"),
+                0,
+                &mut gpu.1,
+            ) != 0
+            {
+                return None;
+            }
+            PdhCollectQueryData(q);
+            Some(gpu)
+        }
+    }
+    fn peak(&self) -> Option<f64> {
+        unsafe {
+            if PdhCollectQueryData(self.0) != 0 {
+                return None;
+            }
+            let (mut bytes, mut count) = (0, 0);
+            PdhGetFormattedCounterArrayW(self.1, PDH_FMT_DOUBLE, &mut bytes, &mut count, None);
+            if bytes == 0 {
+                return None;
+            }
+            let mut buf = vec![0u64; (bytes as usize).div_ceil(8)];
+            let ptr = buf.as_mut_ptr().cast::<PDH_FMT_COUNTERVALUE_ITEM_W>();
+            if PdhGetFormattedCounterArrayW(
+                self.1,
+                PDH_FMT_DOUBLE,
+                &mut bytes,
+                &mut count,
+                Some(ptr),
+            ) != 0
+            {
+                return None;
+            }
+            let mut engines = HashMap::new();
+            for entry in std::slice::from_raw_parts(ptr, count as usize) {
+                if entry.FmtValue.CStatus > 1 {
+                    continue;
+                }
+                let name = entry.szName.to_string().ok()?;
+                let id = name.split_once("_luid_")?.1;
+                *engines.entry(id.to_owned()).or_insert(0.0f64) +=
+                    entry.FmtValue.Anonymous.doubleValue;
+            }
+            engines
+                .into_values()
+                .reduce(f64::max)
+                .map(|v| v.clamp(0., 100.))
+        }
+    }
+}
+
+unsafe extern "system" fn collect_window(h: HWND, data: LPARAM) -> BOOL {
+    if IsWindowVisible(h).as_bool() && GetWindowTextLengthW(h) > 0 {
+        let mut pid = 0;
+        GetWindowThreadProcessId(h, Some(&mut pid));
+        (*(data.0 as *mut HashSet<u32>)).insert(pid);
+    }
+    BOOL(1)
+}
+struct Monitor {
+    sys: System,
+    net: Networks,
+    disks: Disks,
+    gpu: Option<Gpu>,
+    last: Instant,
+}
+impl Monitor {
+    fn new() -> Self {
+        Self {
+            sys: System::new_all(),
+            net: Networks::new_with_refreshed_list(),
+            disks: Disks::new_with_refreshed_list(),
+            gpu: Gpu::open(),
+            last: Instant::now(),
+        }
+    }
+    fn read(&mut self) -> Value {
+        self.sys.refresh_all();
+        self.net.refresh(true);
+        self.disks.refresh(false);
+        let dt = self.last.elapsed().as_secs_f64().max(0.01);
+        self.last = Instant::now();
+        let s = &self.sys;
+        let cores = s.cpus().len().max(1);
+        let mut visible = HashSet::<u32>::new();
+        unsafe {
+            let _ = EnumWindows(
+                Some(collect_window),
+                LPARAM(&mut visible as *mut _ as isize),
+            );
+        }
+        let rows:Vec<_>=s.processes().values().map(|p|{
+     let pid=p.pid().as_u32();
+     json!({"pid":pid,"app":visible.contains(&pid),"name":p.name().to_string_lossy(),"path":p.exe(),"cpu":p.cpu_usage()/cores as f32,"ram":p.memory(),"age":p.run_time()})
+   }).collect();
+        let down = self.net.values().map(|x| x.received()).sum::<u64>() as f64 / dt;
+        let up = self.net.values().map(|x| x.transmitted()).sum::<u64>() as f64 / dt;
+        let mut io = 0.;
+        let drives: Vec<_> = self
+            .disks
+            .iter()
+            .map(|d| {
+                let u = d.usage();
+                io += (u.read_bytes + u.written_bytes) as f64 / dt;
+                json!({"name":d.mount_point(),"free":d.available_space(),"size":d.total_space()})
+            })
+            .collect();
+        json!({"rows":rows,"cores":cores,"brand":s.cpus().first().map(|c|c.brand()),"os":System::long_os_version(),"host":System::host_name(),"uptime":System::uptime(),"total":s.total_memory(),"drives":drives,"down":down,"up":up,"metrics":[s.global_cpu_usage(),s.used_memory(),io,down+up,self.gpu.as_ref().and_then(Gpu::peak)]})
+    }
+}
+#[tauri::command]
+async fn snapshot(state: tauri::State<'_, Mutex<Option<Monitor>>>) -> Result<Value, String> {
+    let mut guard = state.lock().map_err(|_| "Ошибка мониторинга")?;
+    Ok(guard.get_or_insert_with(Monitor::new).read())
+}
+#[tauri::command]
+fn volume(level: Option<u8>) -> Result<f32, String> {
+    unsafe {
+        let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let result = (|| -> windows::core::Result<f32> {
+            let e: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+            let device = e.GetDefaultAudioEndpoint(eRender, eMultimedia)?;
+            let v: IAudioEndpointVolume = device.Activate(CLSCTX_ALL, None)?;
+            if let Some(n) = level {
+                v.SetMasterVolumeLevelScalar(n.min(100) as f32 / 100., std::ptr::null())?;
+            }
+            v.GetMasterVolumeLevelScalar()
+        })();
+        if init.is_ok() {
+            CoUninitialize()
+        }
+        result.map_err(|e| e.to_string())
+    }
+}
+#[tauri::command]
+async fn files(app: tauri::AppHandle, folder: u8) -> Result<Vec<Value>, String> {
+    let path = match folder {
+        0 => app.path().download_dir(),
+        1 => app.path().document_dir(),
+        _ => app.path().desktop_dir(),
+    }
+    .map_err(|e| e.to_string())?;
+    let entries = std::fs::read_dir(path).map_err(|e| e.to_string())?;
+    Ok(entries.flatten().filter_map(|e|{
+ let meta=e.metadata().ok()?;
+ Some(json!({"name":e.file_name().to_string_lossy(),"path":e.path(),"dir":meta.is_dir(),"size":meta.len(),"time":meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs()}))
+ }).collect())
+}
+fn main() {
+    tauri::Builder::default()
+        .manage(Mutex::new(None::<Monitor>))
+        .invoke_handler(tauri::generate_handler![snapshot, volume, files])
+        .setup(|app| {
+            let menu = MenuBuilder::new(app)
+                .text("open", "Открыть Nexus")
+                .text("quit", "Выйти")
+                .build()?;
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .tooltip("Nexus")
+                .menu(&menu)
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => {
+                        if let Some(w) = app.get_webview_window("main") {
+                            let _ = w.show();
+                            let _ = w.unminimize();
+                            let _ = w.set_focus();
+                        }
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .build(app)?;
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("Nexus")
+}
+#[test]
+fn live_snapshot() {
+    let mut m = Monitor::new();
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    let v = m.read();
+    assert!(v["total"].as_u64().unwrap() > 0);
+    assert!(!v["rows"].as_array().unwrap().is_empty());
+    println!("{}", v["metrics"]);
+}

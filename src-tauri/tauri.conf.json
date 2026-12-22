@@ -1,0 +1,35 @@
+{
+  "productName": "Nexus",
+  "version": "0.2.0",
+  "identifier": "local.nexus.desktop",
+  "build": { "frontendDist": "../dist" },
+  "app": {
+    "windows": [
+      {
+        "title": "Nexus",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 930,
+        "minHeight": 620,
+        "decorations": false
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "main",
+          "windows": ["main"],
+          "permissions": [
+            "core:default",
+            "core:window:allow-start-dragging",
+            "core:window:allow-minimize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-close",
+            "core:window:allow-set-always-on-top"
+          ]
+        }
+      ]
+    }
+  }
+}
+

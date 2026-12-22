@@ -1,0 +1,11 @@
+.tools/
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+/Nexus/
+/Nexus*.zip
+/Nexus*.png
+.env
+.env.*
+*.log
