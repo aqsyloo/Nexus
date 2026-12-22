@@ -23,20 +23,35 @@ async function github(path, body) {
   return res.json();
 }
 
-async function telegram(method, body) {
+async function telegram(
+  method,
+  body,
+  retries = method.startsWith("get") ? 2 : 0,
+) {
   // Avoid logging request URLs, which include the bot credential.
   const data = await fetch(
     "https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method,
     {
       method: "POST",
+      headers: { Connection: "close" },
       body,
       redirect: "error",
       signal: AbortSignal.timeout(30000),
     },
   )
     .then((r) => r.json())
-    .catch(() => {
-      throw Error("No confirmed response from " + method);
+    .catch(async (err) => {
+      if (retries) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        return { ok: true, result: await telegram(method, body, retries - 1) };
+      }
+      throw Error(
+        "No confirmed response from " +
+          method +
+          " (" +
+          (err.cause?.code || err.name) +
+          ")",
+      );
     });
   if (!data.ok)
     throw Error(method + " rejected, Telegram error " + data.error_code);
