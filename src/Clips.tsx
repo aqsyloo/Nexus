@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Muxer, ArrayBufferTarget } from "webm-muxer";
+import { capture, Region, trimVideo } from "./capture";
+import { invoke } from "@tauri-apps/api/core";
 import { langText as l } from "./Extras";
 import { Camera, Video } from "lucide-react";
 function gallery<T>(
@@ -37,13 +38,91 @@ function Item({ id, refresh }: any) {
       URL.revokeObjectURL(u);
     };
   }, [id]);
+  const player = useRef<HTMLVideoElement>(null),
+    abort = useRef<AbortController | null>(null);
+  const [from, left] = useState(0),
+    [until, right] = useState(0),
+    [working, lock] = useState(false),
+    [error, fail] = useState(false);
+  useEffect(() => () => abort.current?.abort(), []);
   if (!url) return null;
   return (
     <section>
       {name.endsWith(".png") ? (
         <img src={url} />
       ) : (
-        <video preload="metadata" controls src={url} />
+        <>
+          <video
+            ref={player}
+            preload="metadata"
+            controls={!working}
+            src={url}
+            onLoadedMetadata={(e) => {
+              if (Number.isFinite(e.currentTarget.duration))
+                right(+e.currentTarget.duration.toFixed(2));
+            }}
+          />
+          <details>
+            <summary>{l("Обрезать копию", "Trim a copy")}</summary>
+            <p>
+              {l(
+                "Начало и конец в секундах. Идёт в реальном времени.",
+                "Start and end in seconds. Runs in real time.",
+              )}
+            </p>
+            <div className="bar">
+              <input
+                type="number"
+                step=".1"
+                min="0"
+                value={from}
+                onChange={(e) => left(+e.target.value)}
+              />
+              <input
+                type="number"
+                step=".1"
+                min="0"
+                value={until}
+                onChange={(e) => right(+e.target.value)}
+              />
+              <button
+                disabled={working || from >= until}
+                onClick={async () => {
+                  fail(false);
+                  lock(true);
+                  const ctrl = (abort.current = new AbortController());
+                  try {
+                    const blob = await trimVideo(
+                      player.current!,
+                      from,
+                      until,
+                      ctrl.signal,
+                    );
+                    const key = Date.now();
+                    await gallery((s) =>
+                      s.put({ blob, name: "Nexus-cut-" + key + ".webm" }, key),
+                    );
+                    refresh();
+                  } catch {
+                    fail(true);
+                  } finally {
+                    lock(false);
+                  }
+                }}
+              >
+                {working ? "…" : l("Сохранить копию", "Save copy")}
+              </button>
+            </div>
+            {error && (
+              <p role="alert">
+                {l(
+                  "Проверьте границы и поддержку записи",
+                  "Check the range and capture support",
+                )}
+              </p>
+            )}
+          </details>
+        </>
       )}
       <div className="bar">
         <a href={url} download={name}>
@@ -51,7 +130,10 @@ function Item({ id, refresh }: any) {
         </a>
         <button
           onClick={async () => {
-            if (confirm(l("Удалить из галереи?", "Delete from gallery?"))) {
+            if (
+              !working &&
+              confirm(l("Удалить из галереи?", "Delete from gallery?"))
+            ) {
               await gallery((s) => s.delete(id));
               refresh();
             }
@@ -70,11 +152,10 @@ export function Clips({ visible, report }: any) {
     [busy, wait] = useState(false),
     [keys, list] = useState<IDBValidKey[]>([]),
     [info, status] = useState("");
-  const ref = useRef<{
-    stop: () => void;
-    clip: () => Blob;
-    photo: () => Promise<Blob>;
-  } | null>(null);
+  const [mode, source] = useState("off"),
+    [region, crop] = useState<Region>([0, 0, 100, 100]);
+  const ref = useRef<Awaited<ReturnType<typeof capture>> | null>(null);
+  const live = useRef(true);
   const refresh = () =>
     gallery((s) => s.getAllKeys())
       .then((v) => list(v.reverse()))
@@ -82,123 +163,65 @@ export function Clips({ visible, report }: any) {
   useEffect(() => {
     if (visible) refresh();
   }, [visible]);
-  useEffect(() => () => ref.current?.stop(), []);
-  const stop = () => {
-    ref.current?.stop();
+  useEffect(
+    () => () => {
+      live.current = false;
+      ref.current?.stop();
+    },
+    [],
+  );
+  useEffect(() => {
+    invoke("recording", { on }).catch(() => {});
+  }, [on]);
+  const stop = async () => {
+    const current = ref.current;
+    if (!current) return;
+    wait(true);
+    if (!seconds) await save(false);
+    current.stop();
     ref.current = null;
     set(false);
     report(false);
+    wait(false);
   };
   const start = async () => {
     wait(true);
     status("");
-    let stream: MediaStream | undefined,
-      encoder: VideoEncoder | undefined,
-      timer = 0;
-    const video = document.createElement("video");
-    const dispose = () => {
-      clearInterval(timer);
-      stream?.getTracks().forEach((t) => t.stop());
-      if (encoder && encoder.state !== "closed") encoder.close();
-      video.srcObject = null;
-    };
+    let stream: MediaStream | undefined;
     try {
       stream = await navigator.mediaDevices.getDisplayMedia({
         video: { frameRate: 24 },
-        audio: false,
+        audio: mode === "system",
       });
-      video.muted = true;
-      video.srcObject = stream;
-      await video.play();
-      const c = document.createElement("canvas"),
-        ratio = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight);
-      const width = (c.width = Math.max(
-          2,
-          2 * Math.floor((video.videoWidth * ratio) / 2),
-        )),
-        height = (c.height = Math.max(
-          2,
-          2 * Math.floor((video.videoHeight * ratio) / 2),
-        ));
-      const ctx = c.getContext("2d", { alpha: false })!;
-      let chunks: EncodedVideoChunk[] = [],
-        bytes = 0,
-        last = -Infinity;
-      encoder = new VideoEncoder({
-        output(chunk) {
-          chunks.push(chunk);
-          bytes += chunk.byteLength;
-          while (
-            chunks.length &&
-            (bytes > 64000000 ||
-              chunk.timestamp - chunks[0].timestamp > seconds * 1e6 ||
-              chunks[0].type !== "key")
-          )
-            bytes -= chunks.shift()!.byteLength;
-        },
-        error() {
-          dispose();
-          set(false);
-          report(false);
-          status(l("Ошибка кодирования", "Encoder unavailable"));
-        },
+      if (mode === "mic") {
+        const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mic.getAudioTracks().forEach((t) => stream!.addTrack(t));
+      }
+      if (mode !== "off" && !stream.getAudioTracks().length)
+        throw Error("audio");
+      ref.current = await capture(stream, region, seconds, stop, () => {
+        set(false);
+        report(false);
+        status(l("Ошибка кодирования", "Encoder unavailable"));
       });
-      encoder.configure({
-        codec: "vp8",
-        width,
-        height,
-        bitrate: 2500000,
-        framerate: 24,
-        latencyMode: "realtime",
-      });
-      timer = window.setInterval(() => {
-        if (
-          !encoder ||
-          encoder.state !== "configured" ||
-          encoder.encodeQueueSize > 3 ||
-          video.readyState < 2
-        )
-          return;
-        ctx.drawImage(video, 0, 0, width, height);
-        const timestamp = Math.round(performance.now() * 1000),
-          frame = new VideoFrame(c, { timestamp });
-        try {
-          const keyFrame = timestamp - last >= 1000000;
-          encoder.encode(frame, { keyFrame });
-          if (keyFrame) last = timestamp;
-        } finally {
-          frame.close();
-        }
-      }, 1000 / 24);
-      stream.getVideoTracks()[0].onended = stop;
-      ref.current = {
-        stop: dispose,
-        clip() {
-          if (!chunks.length) throw Error();
-          const mux = new Muxer({
-            target: new ArrayBufferTarget(),
-            video: { codec: "V_VP8", width, height, frameRate: 24 },
-            firstTimestampBehavior: "offset",
-          });
-          chunks.forEach((v) => mux.addVideoChunk(v));
-          mux.finalize();
-          return new Blob([mux.target.buffer], { type: "video/webm" });
-        },
-        photo: () =>
-          new Promise((resolve, reject) => {
-            ctx.drawImage(video, 0, 0, width, height);
-            c.toBlob((b) => (b ? resolve(b) : reject()));
-          }),
-      };
+      if (!live.current) {
+        ref.current.stop();
+        return;
+      }
       set(true);
       report(true);
-    } catch {
-      dispose();
+    } catch (e) {
+      stream?.getTracks().forEach((t) => t.stop());
       status(
-        l(
-          "Запись недоступна или выбор окна отменён",
-          "Recording unavailable or window selection cancelled",
-        ),
+        mode !== "off"
+          ? l(
+              "Звук недоступен. Проверьте разрешения и выбор источника.",
+              "Audio unavailable. Check permissions and the selected source.",
+            )
+          : l(
+              "Выбор отменён или захват недоступен",
+              "Cancelled or capture unavailable",
+            ),
       );
     } finally {
       wait(false);
@@ -206,7 +229,9 @@ export function Clips({ visible, report }: any) {
   };
   async function save(photo: boolean) {
     try {
-      const blob = photo ? await ref.current!.photo() : ref.current!.clip(),
+      const blob = photo
+          ? await ref.current!.photo()
+          : await ref.current!.clip(),
         id = Date.now();
       await gallery((s) =>
         s.put({ blob, name: "Nexus-" + id + (photo ? ".png" : ".webm") }, id),
@@ -219,25 +244,75 @@ export function Clips({ visible, report }: any) {
       );
     }
   }
+  const [shown, more] = useState(8);
   if (!visible) return null;
   return (
     <>
       <h2>
         <Video />
-        Game Clips
+        Nexus Capture
       </h2>
       <p>
         {l(
-          "Выберите окно или экран. Видео без звука до 720p, буфер до 64 МБ. Запись продолжается при переходе в другие разделы. Галерея хранится локально.",
-          "Choose a window or screen. Silent video up to 720p, buffer up to 64 MB. Recording continues across pages. The gallery stays on this PC.",
+          "До 720p · 24 FPS. Буфер до 64 МБ. Полная запись сохраняется при остановке или при достижении 256 МБ. Остановите запись перед выходом.",
+          "Up to 720p at 24 FPS. Replay buffer up to 64 MB. Full recordings save on stop or at 256 MB. Stop before exiting.",
         )}
       </p>
+      <fieldset disabled={on || busy} className="crop99">
+        <label>
+          {l("Звук", "Audio")}
+          <select value={mode} onChange={(e) => source(e.target.value)}>
+            <option value="off">{l("Без звука", "Silent")}</option>
+            <option value="system">
+              {l("Звук источника", "Shared audio")}
+            </option>
+            <option value="mic">{l("Микрофон", "Microphone")}</option>
+          </select>
+        </label>
+        <details>
+          <summary>
+            {l("Область экрана", "Capture region")} · {region.join(" / ")} %
+          </summary>
+          <div className="region99">
+            <i
+              style={{
+                left: region[0] + "%",
+                top: region[1] + "%",
+                width: region[2] + "%",
+                height: region[3] + "%",
+              }}
+            />
+          </div>
+          {region.map((v, i) => (
+            <label key={i}>
+              {["X", "Y", l("Ширина", "Width"), l("Высота", "Height")][i]}
+              <input
+                type="range"
+                min={i < 2 ? 0 : 10}
+                max={i < 2 ? 90 : 100 - region[i - 2]}
+                value={v}
+                onChange={(e) => {
+                  const a: Region = [...region];
+                  a[i] = +e.target.value;
+                  if (i < 2) a[i + 2] = Math.min(a[i + 2], 100 - a[i]);
+                  crop(a);
+                }}
+              />
+              {v}%
+            </label>
+          ))}
+          <button onClick={() => crop([0, 0, 100, 100])}>
+            {l("Весь экран", "Full frame")}
+          </button>
+        </details>
+      </fieldset>
       <div className="bar">
         <select
           disabled={on || busy}
           value={seconds}
           onChange={(e) => range(+e.target.value)}
         >
+          <option value={0}>{l("Полная запись", "Full recording")}</option>
           {[15, 30, 60, 90, 120].map((v) => (
             <option key={v} value={v}>
               {v} {l("с", "s")}
@@ -247,21 +322,24 @@ export function Clips({ visible, report }: any) {
         <button disabled={busy} className="on" onClick={on ? stop : start}>
           {on ? l("Остановить", "Stop") : l("Выбрать окно", "Choose source")}
         </button>
-        <button disabled={!on} onClick={() => save(false)}>
+        <button disabled={!on || !seconds || busy} onClick={() => save(false)}>
           <Video />
           {l("Сохранить клип", "Save clip")}
         </button>
-        <button disabled={!on} onClick={() => save(true)}>
+        <button disabled={!on || busy} onClick={() => save(true)}>
           <Camera />
           {l("Снимок", "Screenshot")}
         </button>
       </div>
       <p role="status">{info}</p>
       <div className="nxmedia">
-        {keys.map((k) => (
+        {keys.slice(0, shown).map((k) => (
           <Item key={String(k)} id={k} refresh={refresh} />
         ))}
       </div>
+      {keys.length > shown && (
+        <button onClick={() => more(shown + 8)}>{l("Ещё", "More")}</button>
+      )}
     </>
   );
 }

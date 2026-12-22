@@ -6,6 +6,7 @@ mod frames;
 mod gaming;
 mod icons;
 mod library;
+mod quick;
 mod sensors;
 mod tools;
 mod wall;
@@ -354,6 +355,9 @@ fn main() {
             library::launch_epic,
             wall::wallpaper,
             wall::wall_status,
+            quick::quick_search,
+            quick::recording,
+            quick::quick_key,
             desktop::panel,
             desktop::shortcuts,
             desktop::clipboard_history,
@@ -405,7 +409,7 @@ fn main() {
             let quit = tauri::menu::MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
             let menu = MenuBuilder::new(app).item(&open).item(&quit).build()?;
             app.manage(tools::Labels(open, quit));
-            TrayIconBuilder::new()
+            TrayIconBuilder::with_id("nexus")
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Nexus")
                 .menu(&menu)

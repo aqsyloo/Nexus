@@ -13,7 +13,9 @@ type Screen = {
   width: number;
   height: number;
 };
+import { fxDefault, effectConfig } from "./analysis99";
 const config = {
+  fx: fxDefault,
   schedule: {} as Record<string, Scene>,
   favorites: [] as Scene[],
   playlist: [] as Scene[],
@@ -34,7 +36,17 @@ export function useGallery(
       Array.isArray(v.playlist) &&
       v.screens &&
       [0, 1, 5, 15, 30, 60].includes(v.minutes)
-      ? { ...config, ...v }
+      ? {
+          ...config,
+          ...v,
+          fx: (() => {
+            try {
+              return effectConfig(v.fx);
+            } catch {
+              return fxDefault;
+            }
+          })(),
+        }
       : config;
   });
   const [monitors, list] = useState<Screen[]>([]),

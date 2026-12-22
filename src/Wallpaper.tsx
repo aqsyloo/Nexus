@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { langText as l } from "./Extras";
 import { Scene, scenes, SceneView, media, useMedia } from "./Scenes";
 import { Monitor, Pause, Play, Square, Upload } from "lucide-react";
+import { Layers, Designer } from "./Designer";
 import { rates } from "./motion";
 import { useGallery, useReactive, GallerySettings } from "./WallStudio";
 export const defaults = {
@@ -21,20 +22,59 @@ type Packet = Pick<ReturnType<typeof useGallery>, "monitors" | "cfg"> & {
   speed: number;
 };
 const channel = "nexus-wall";
+function sample() {
+  try {
+    const source = document.querySelector<
+      HTMLCanvasElement | HTMLImageElement | HTMLVideoElement
+    >(".desktopSurface .layer99 :is(canvas,img,video)");
+    if (!source) return "";
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 6;
+    const ctx = canvas.getContext("2d")!;
+    ctx.drawImage(source, 0, 0, 6, 6);
+    const pixels = ctx.getImageData(0, 0, 6, 6).data;
+    let best = 0,
+      rgb = [105, 235, 215];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const a = Array.from(pixels.slice(i, i + 3));
+      const score = Math.max(...a) - Math.min(...a) + Math.max(...a) * 0.3;
+      if (score > best) {
+        best = score;
+        rgb = a;
+      }
+    }
+    return (
+      "rgb(" +
+      rgb
+        .map((n) => Math.round(115 + (140 * n) / Math.max(1, ...rgb)))
+        .join(",") +
+      ")"
+    );
+  } catch {
+    return "";
+  }
+}
 export function DesktopScene() {
   const [packet, set] = useState<Packet>();
   useReactive(packet?.cfg, !!packet?.paused, ".desktopSurface");
   useEffect(() => {
     const bus = new BroadcastChannel(channel);
+    let sampled = "";
     bus.onmessage = (e) => {
-      if (e.data?.scene) set(e.data);
+      if (e.data?.scene) {
+        sampled = "";
+        set(e.data);
+      }
     };
     const timer = setInterval(() => {
       const metrics = Array.from(
-        document.querySelectorAll<HTMLCanvasElement>(".desktopSurface canvas"),
+        document.querySelectorAll<HTMLCanvasElement>(
+          ".desktopSurface .layer99 canvas",
+        ),
         (c, i) => "#" + (i + 1) + "　" + (c.dataset.stats || "…"),
       ).join(" / ");
-      bus.postMessage({ metrics });
+      sampled ||= sample();
+      bus.postMessage({ metrics, tint: sampled });
     }, 2000);
     bus.postMessage("ready");
     return () => {
@@ -60,18 +100,20 @@ export function DesktopScene() {
               height: m.h + "%",
             }}
           >
-            <SceneView
-              scene={packet.cfg.screens[i] || packet.scene}
-              revision={packet.revision}
-              fps={packet.fps}
-              speed={packet.speed}
-              paused={packet.paused}
-              onError={() => {
-                const bus = new BroadcastChannel(channel);
-                bus.postMessage("error");
-                bus.close();
-              }}
-            />
+            <Layers fx={packet.cfg.fx} paused={packet.paused} fps={packet.fps}>
+              <SceneView
+                scene={packet.cfg.screens[i] || packet.scene}
+                revision={packet.revision}
+                fps={packet.fps}
+                speed={packet.speed}
+                paused={packet.paused}
+                onError={() => {
+                  const bus = new BroadcastChannel(channel);
+                  bus.postMessage("error");
+                  bus.close();
+                }}
+              />
+            </Layers>
           </div>
         ))}
     </div>
@@ -84,7 +126,8 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
     [status, update] = useState<{ full: boolean; battery?: { ac: boolean } }>(),
     [error, fail] = useState(false),
     [revision, refresh] = useState(0);
-  const [metrics, report] = useState("");
+  const [metrics, report] = useState(""),
+    [tint, color] = useState("");
   const gallery = useGallery(active, apply, hide);
   const paused = !!(
     manual ||
@@ -92,7 +135,9 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
     (status?.full && opts.full) ||
     (opts.battery && status?.battery?.ac === false)
   );
+  const intent = React.useRef(false);
   async function apply(scene: Scene | null) {
+    intent.current = !!scene;
     wait(true);
     fail(false);
     try {
@@ -103,6 +148,7 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
       }
       set(scene);
     } catch {
+      intent.current = !!active;
       fail(true);
     } finally {
       wait(false);
@@ -110,16 +156,31 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
   }
   useEffect(() => {
     if (!active) return;
-    let dead = false;
+    let dead = false,
+      reconnecting = false;
     const check = () =>
       invoke<any>("wall_status")
         .then((v) => {
-          if (dead) return;
+          if (dead || !intent.current || reconnecting) return;
           if (!v.attached) {
-            set(null);
+            reconnecting = true;
             fail(true);
-            invoke("wallpaper", { enable: false }).catch(() => {});
-          } else update(v);
+            invoke("wallpaper", { enable: false })
+              .catch(() => {})
+              .then(async () => {
+                if (dead || !intent.current) return;
+                await invoke("wallpaper", { enable: true });
+                if (!intent.current)
+                  await invoke("wallpaper", { enable: false });
+                else if (!dead) fail(false);
+              })
+              .catch(() => {})
+              .finally(() => {
+                reconnecting = false;
+              });
+          } else {
+            update(v);
+          }
         })
         .catch(() => {
           if (!dead) fail(true);
@@ -146,7 +207,10 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
       });
     bus.onmessage = (e) => {
       if (e.data === "ready") send();
-      if (typeof e.data?.metrics === "string") report(e.data.metrics);
+      if (typeof e.data?.metrics === "string") {
+        report(e.data.metrics);
+        color(e.data.tint);
+      }
       if (e.data === "error") fail(true);
     };
     send();
@@ -155,6 +219,7 @@ export function useWallpaper(game: boolean, opts: Settings, hide: () => void) {
   return {
     active,
     metrics,
+    tint,
     gallery,
     busy,
     manual,
@@ -220,8 +285,8 @@ export function WallpaperPage({
     const id = setInterval(
       () =>
         measure(
-          document.querySelector<HTMLCanvasElement>(".cinema canvas")?.dataset
-            .stats || "",
+          document.querySelector<HTMLCanvasElement>(".cinema .layer99 canvas")
+            ?.dataset.stats || "",
         ),
       1000,
     );
@@ -273,14 +338,16 @@ export function WallpaperPage({
     <div className="inner wallpapers nx">
       {tabs}
       <div className="scene cinema">
-        <SceneView
-          scene={choice}
-          paused={still}
-          revision={e.revision}
-          fps={opts.fps}
-          speed={opts.speed}
-          onError={() => flag(true)}
-        />
+        <Layers fx={cfg.fx} fps={opts.fps} paused={still}>
+          <SceneView
+            scene={choice}
+            paused={still}
+            revision={e.revision}
+            fps={opts.fps}
+            speed={opts.speed}
+            onError={() => flag(true)}
+          />
+        </Layers>
         <div>
           <small>NEXUS WALLPAPER ENGINE</small>
           <h2>{title(choice)}</h2>
@@ -294,6 +361,18 @@ export function WallpaperPage({
           {freeze || e.paused ? <Play /> : <Pause />}
         </button>
       </div>
+      <Designer
+        fx={cfg.fx}
+        change={(fx) => save({ ...cfg, fx })}
+        choice={choice}
+        choose={choose}
+        active={!!e.active}
+        importImage={async (f) => {
+          await media("wall", f);
+          e.refresh(Date.now());
+          flag(false);
+        }}
+      />
       <div className="galleryBar">
         <select value={filter} onChange={(ev) => show(ev.target.value)}>
           <option value="all">{l("Все сцены", "All scenes")}</option>

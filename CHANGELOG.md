@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 0.9.9
+
+- Create moving wallpapers with rain, snow, fog, lighting, clocks and text. Share scenes as .nexuswall files.
+- Check frame stability with Game Assistant and compare sessions before and after a settings change.
+- Record a screen region with optional audio, save recent moments and trim clips in the gallery.
+- Press Ctrl + Space for Quick Panel to find apps and files, calculate or control music.
+- Move navigation to the bottom, arrange Overview cards and share widget and theme packs.
+
+Settings now includes a local backup and an exportable event log. Active wallpapers attempt to reconnect after Explorer restarts.
+
 ## 0.9.8
 
 - Choose from 15 animated scenes and set a frame limit up to 60 FPS. Add favorites, playlists, schedules and per-monitor scenes.

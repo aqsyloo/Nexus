@@ -147,7 +147,10 @@ pub fn wall_status(app: tauri::AppHandle) -> serde_json::Value {
     let attached = app
         .get_webview_window("wall")
         .and_then(|w| w.hwnd().ok())
-        .is_some_and(|h| unsafe { GetParent(h.0 as isize) != 0 });
+        .is_some_and(|h| unsafe {
+            let host = GetParent(h.0 as isize);
+            host != 0 && pid(host) != 0 && pid(host) == pid(GetShellWindow())
+        });
     let full = unsafe {
         let fg = GetForegroundWindow();
         let mut r = Rect::default();

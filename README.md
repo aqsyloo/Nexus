@@ -25,13 +25,25 @@ Check resource usage, track time in games and control the volume without leaving
 
 ![Aurora preview and scene controls in Nexus](docs/wallpapers.png)
 
-Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws behind the desktop icons. Assign built-in scenes to individual monitors or use the current selection on all displays. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. If Explorer restarts, reapply the scene. Fullscreen detection targets the primary display.
+Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws behind the desktop icons. Assign built-in scenes to individual monitors or use the current selection on all displays. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. Nexus tries to reconnect if Explorer restarts. Reapply the scene if it stays hidden. Fullscreen detection targets the primary display.
 
 - Choose from 15 scenes. Select **10, 15, 20, 30 or 60 FPS** for built-in animations. The default is 20. The counters show canvas draw frequency, average draw time and an estimated single pixel buffer size. These are not total CPU, GPU or memory readings. Video timing follows the media.
 - Add favorites and playlist entries from the preview. Set a rotation interval or schedule built-in scenes by local time while playback is active. Click a scheduled entry to remove it. Monitor overrides take precedence.
 - Enable optional cursor parallax and audio response. Audio response uses the Windows output peak meter. Windows sign-in startup is opt-in and launches the last scene in the tray. Disable it before moving the portable executable.
 - Import one JPEG, PNG or WebP image up to 32 MiB, or a WebView2-compatible MP4 or WebM video. Videos loop silently. Nexus stores a local copy. Stop an active file before replacing it. **Remove from Nexus** leaves the original intact.
 - Configure automatic pauses for battery power, fullscreen apps and Nexus game sessions.
+
+## Wallpaper Studio
+
+![Wallpaper Studio in Nexus](docs/designer.png)
+
+Customize the scene with particles, rain, snow, fog, color, lighting, movement speed and a clock or caption. The depth effect moves layers at different speeds. Try matching the interface accent to the wallpaper. Scene files (.nexuswall) support built-in scenes and embedded still images up to 8 MB. Check the image before sharing. Videos stay local.
+
+## Extensions and recovery
+
+Drag cards on Overview to reorder them. In Settings, choose side or bottom navigation and create cards for hardware, network activity, time or notes. Local .nexuspack files can carry a theme and up to 16 cards without executable plugins. Check notes before sharing a pack.
+
+Save a settings snapshot before experimenting. This local backup excludes media, history, pinned Dock shortcuts and Windows startup settings. Export the recent event log as JSON when troubleshooting.
 
 ## Widgets and Dock
 
@@ -54,7 +66,9 @@ Drag within a group or use **Settings → Sidebar** to reorder and hide tabs. In
 - **Game Boost** reduces Nexus priority and sampling frequency and disables interface motion. Turn it on manually, apply it to every session or choose Game Boost in a game profile. Configure automation before starting the session. Overlay, volume changes and automatic FPS capture are opt-in. Automatic capture requires one matching game process with a visible window, PresentMon and ETW access. Nexus does not suspend other applications or promise an FPS increase.
 - **Insights** uses the most recent 100 sessions. Compare average FPS, lows, frames over 50 ms, CPU and GPU load, and peak temperature when available. Gaming Wrapped ranks playtime within 7, 30 or 365 days. Nexus Share exports a PNG locally. Game Companion stores notes and links by title.
 - **Activity** is off by default. When enabled it samples the foreground executable name every 15 seconds and pauses after a minute without input. Assign categories manually, compare periods, set break reminders or clear the local history. Samples are estimates. Window titles and typed content are excluded.
-- **Clips** requires explicit source selection. The rolling buffer retains up to 15–120 seconds of silent VP8 video at up to 720p and 24 fps, limited to 64 MB. Throttling, encoder support and keyframe boundaries affect the result. Stop recording before closing Nexus. Saved WebM clips and PNG screenshots stay in the local WebView2 gallery until removed or profile data is cleared. Download a copy to keep it outside Nexus.
+- **Game Assistant** uses frame times, lows, available load and temperature readings to suggest what to test. Its 0–100 score describes frame consistency. Compare the same route across two sessions to check a suggestion. The readings alone cannot establish the cause of a hitch.
+- **Clips** requires explicit source selection. Choose the entire source or a rectangular region. Audio is off by default. Shared audio depends on WebView2 and the selected source. Microphone capture requires permission. The rolling buffer holds 15–120 seconds of VP8 video (up to 720p at 24 fps, 64 MB maximum). Keyframes and throttling affect the saved duration. Continuous recording stops at 256 MB. Stop before closing Nexus. Trim a clip into a new copy or download WebM clips and PNG screenshots before clearing local profile data.
+- **Quick Panel** opens with **Ctrl + Space** when available. Change or disable the shortcut in Settings. Enter arithmetic, control playback or volume, toggle desktop features or repeat a recent command. Local search covers Start menu shortcuts and nearby files in Desktop, Documents and Downloads. It does not index entire drives.
 - **Windows** shows drive health where available, startup entries, power plans and sleep blockers. Some system queries require additional permissions. Duplicate search reads nonempty files up to 64 MiB from a selected folder and groups matching SHA-256 digests. Nothing is deleted.
 - **Nexus Island** shows status above other windows. Drag it to reposition. Use **Ctrl + K** inside Nexus or **Ctrl + Shift + K** globally when available. Try `fps`, `volume 50`, `mic`, `boost`, `calc` or `sleep 30`. A sleep timer requires confirmation. Reopen Command to cancel it. Closing Nexus ends the timer.
 
@@ -116,7 +130,7 @@ Use the down-arrow button in the title bar to hide Nexus. Right-click its tray i
 - **System monitor.** Track CPU, memory, disk, network and GPU activity. Click a metric to inspect up to 30 minutes of measurements. GPU readings depend on the driver and show the busiest engine.
 - **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Visible rows load application icons on demand. Some Windows processes restrict access to their paths and icons.
 - **Compact mode.** Use the picture-in-picture button in the title bar to keep system metrics and the session timer above other windows. Exclusive full-screen games may cover the panel.
-- **Capture shortcuts.** Open Windows Snipping Tool or Xbox Game Bar from Tools. Recording and clips require a compatible Game Bar installation.
+- **Capture shortcuts.** Open Windows Snipping Tool or Xbox Game Bar from Tools. Game Bar shortcuts require a compatible installation. Nexus Clips works separately.
 - **History backups.** Create local JSON snapshots of session history or enable automatic snapshots after each session. The files are stored under %LOCALAPPDATA%/local.nexus.desktop/backups. Restore an earlier snapshot from Tools. Backups include game identifiers, which can contain executable paths for manually added games. Backups exclude game save files and do not expire automatically.
 - **Audio and storage.** Adjust the default playback device volume, inspect free space and copy paths from Downloads, Documents or Desktop.
 - **Personalization.** Change the accent color, sample interval, animation settings and dashboard widgets. Settings, notes, favorites and session history stay in the local WebView2 profile.

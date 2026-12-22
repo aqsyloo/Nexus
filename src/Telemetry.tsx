@@ -1,3 +1,4 @@
+import { Assistant, Delta } from "./Assistant";
 import { Update } from "./Update";
 import { read as loadPref, write as storePref } from "./persist";
 import React, { useEffect, useRef, useState } from "react";
@@ -212,7 +213,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.8";
+  const current = "0.9.9";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
@@ -938,6 +939,11 @@ export function GamingStats({
   const selected = apps.find((x) => x.pid === pid);
   return (
     <section className="fpsBox">
+      <Assistant
+        data={r.count ? r : items[0]?.stats || {}}
+        info={info}
+        live={r.running}
+      />
       <h2>PresentMon · FPS</h2>
       <div className="bar">
         <select
@@ -1039,6 +1045,7 @@ export function GamingStats({
       {items.length > 0 && (
         <>
           <h2>{l("Сравнение сессий", "Compare sessions")}</h2>
+          <Delta a={items[first]} b={items[second]} />
           {[first, second].slice(0, Math.min(2, items.length)).map((n, i) => {
             const s = items[n] || items[0],
               x = s.stats;

@@ -6,6 +6,7 @@ import { langText as l } from "./Extras";
 import { mix } from "./Audio";
 import { utility } from "./Network";
 import { Search, Play, X, Mic } from "lucide-react";
+import { calculate } from "./analysis99";
 import logo from "./nexus.png";
 export function Island() {
   const [packet, set] = useState<any>({}),
@@ -67,6 +68,8 @@ export function useIsland(
 }
 export function Command({
   pages,
+  engine,
+  accessories,
   open,
   audio,
   boost,
@@ -130,6 +133,26 @@ export function Command({
   useEffect(() => {
     if (!show) set("");
   }, [show]);
+  const [recent, remember] = useState<string[]>([]),
+    [results, found] = useState<[string, string, boolean][]>([]);
+  useEffect(() => {
+    found([]);
+    if (!show || q.trim().length < 2 || calculate(q) != null) return;
+    let dead = false;
+    const id = setTimeout(
+      () =>
+        invoke<[string, string, boolean][]>("quick_search", { query: q })
+          .then((r) => {
+            if (!dead) found(r);
+          })
+          .catch(() => {}),
+      220,
+    );
+    return () => {
+      dead = true;
+      clearTimeout(id);
+    };
+  }, [q, show]);
   if (!show) return null;
   const v = q.trim().toLowerCase(),
     volume = /^(volume|громкость) (100|[0-9]{1,2})$/.exec(v);
@@ -137,6 +160,34 @@ export function Command({
     ["fps · " + l("Оверлей", "Overlay"), hud],
     ["Game Boost", boost],
     ["Nexus Island", island],
+    [
+      "music · " + l("Следующий трек", "Next track"),
+      () => invoke("music", { action: "next" }).catch(() => notify("—")),
+    ],
+    [
+      "music · " + l("Предыдущий трек", "Previous track"),
+      () => invoke("music", { action: "prev" }).catch(() => notify("—")),
+    ],
+    [
+      l("Виджеты рабочего стола", "Desktop widgets"),
+      () =>
+        accessories.save({
+          ...accessories.cfg,
+          widgets: !accessories.cfg.widgets,
+        }),
+    ],
+    [
+      "Nexus Dock",
+      () =>
+        accessories.save({ ...accessories.cfg, dock: !accessories.cfg.dock }),
+    ],
+    [
+      engine.active
+        ? l("Обои · пауза / продолжить", "Wallpaper · pause / resume")
+        : l("Обои · включить Aurora", "Wallpaper · enable Aurora"),
+      () =>
+        engine.active ? engine.pause(!engine.manual) : engine.apply("Aurora"),
+    ],
     ["calc · " + l("Калькулятор", "Calculator"), () => utility("calc")],
     ["notepad · " + l("Блокнот", "Notepad"), () => utility("notepad")],
     [
@@ -165,6 +216,27 @@ export function Command({
     ),
   ];
   const filtered = items.filter(([n]) => n.toLowerCase().includes(v));
+  if (!v)
+    filtered.sort(
+      (a, b) =>
+        (recent.indexOf(a[0]) < 0 ? 100 : recent.indexOf(a[0])) -
+        (recent.indexOf(b[0]) < 0 ? 100 : recent.indexOf(b[0])),
+    );
+  const answer = calculate(q);
+  if (answer != null)
+    filtered.unshift([
+      "= " + answer + " · " + l("Копировать", "Copy"),
+      () =>
+        navigator.clipboard.writeText(String(answer)).catch(() => notify("—")),
+    ]);
+  for (const [name, path, app] of results)
+    filtered.push([
+      (app ? l("Приложение", "App") : l("В папке", "Reveal")) + " · " + name,
+      () =>
+        invoke("quick_search", { query: q, select: path }).catch(() =>
+          notify(l("Недоступно", "Unavailable")),
+        ),
+    ]);
   const minutes = /^(?:sleep|сон) ([1-9]\d{0,2})$/.exec(v);
   if (sleep && (!v || "sleep".startsWith(v) || "сон".startsWith(v)))
     filtered.unshift([
@@ -210,6 +282,11 @@ export function Command({
   if (volume)
     filtered.unshift(["Volume " + volume[2] + "%", () => audio(+volume[2])]);
   function run(f: () => void) {
+    const item = items.find(([, fn]) => fn === f);
+    if (item)
+      remember((old) =>
+        [item[0], ...old.filter((x) => x !== item[0])].slice(0, 6),
+      );
     display(false);
     f();
   }
@@ -225,7 +302,10 @@ export function Command({
           <Search />
           <input
             autoFocus
-            placeholder="Nexus Command · fps, boost, volume 50…"
+            placeholder={l(
+              "Поиск · 25*4, музыка, volume 50…",
+              "Quick Panel · search, 25*4, music, volume 50…",
+            )}
             value={q}
             onChange={(e) => set(e.target.value)}
             onKeyDown={(e) => {
@@ -234,8 +314,16 @@ export function Command({
           />
           <button onClick={() => display(false)}>Esc</button>
         </div>
-        {filtered.map(([n, f]) => (
-          <button key={n} onClick={() => run(f)}>
+        {!v && recent.length > 0 && (
+          <small>{l("Недавние команды", "Recent commands")}</small>
+        )}
+        {filtered.map(([n, f], i) => (
+          <button
+            key={n + i}
+            title={results.find((r) => n.endsWith(r[0]))?.[1]}
+            onClick={() => run(f)}
+          >
+            {!v && recent.includes(n) ? "↶ " : ""}
             {n}
           </button>
         ))}

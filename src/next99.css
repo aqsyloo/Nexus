@@ -1,0 +1,312 @@
+#shell:not(.floating)[data-place="bottom"] {
+  grid-template: 46px minmax(0, 1fr) 58px / minmax(0, 1fr);
+}
+#shell[data-place="bottom"] header {
+  grid-column: 1;
+}
+#shell[data-place="bottom"] main {
+  grid-area: 2/1;
+}
+#shell[data-place="bottom"] nav,
+#shell[data-place="bottom"].mini nav.expandable:hover {
+  grid-area: 3/1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 18px);
+  width: 100%;
+  border-top: 1px solid var(--edge);
+  overflow: hidden;
+}
+#shell[data-place="bottom"] nav :is(small, span, button:first-child),
+#shell[data-place="bottom"] nav:after {
+  display: none !important;
+}
+#shell[data-place="bottom"] nav button {
+  width: clamp(39px, 5vw, 58px);
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+}
+#shell[data-place="bottom"] nav button.active {
+  box-shadow: inset 0 -2px var(--accent);
+}
+#shell:not(.still) nav button.active svg {
+  animation: icon99 var(--duration) ease-out;
+}
+@keyframes icon99 {
+  from {
+    transform: translateY(3px) scale(0.8);
+  }
+  60% {
+    transform: translateY(-2px) scale(1.12);
+  }
+}
+#shell:not([data-light="true"])
+  :is(.tile, .nxcmd, .menu98, .assistant99, .center98) {
+  border: 1px solid var(--edge);
+  border-top-color: #e4fffd38;
+  box-shadow:
+    inset 1px 1px 2px #ffffff12,
+    0 6px 26px #03081625;
+  background-image: linear-gradient(
+    124deg,
+    #ffffff0b,
+    transparent 28%,
+    transparent 77%,
+    var(--a)
+  );
+}
+#shell:not(.still) :is(.menu98, .center98, .nxcmd) {
+  backdrop-filter: blur(19px) saturate(155%);
+  animation: glassIn var(--duration) ease-out;
+}
+#shell:not(.still) :is(.liveTile99, .assistant99, .editor99) {
+  transition: background 0.22s;
+}
+#shell .preferences {
+  padding-top: 0;
+}
+.cats99,
+.tool99 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+}
+.cats99 {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--panel);
+  margin-bottom: 13px;
+  border-bottom: 1px solid var(--edge);
+}
+.cats99 button,
+.tool99 button {
+  border-radius: 9px;
+}
+.cats99 button.on,
+.tool99 button.on {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--a);
+}
+.tool99 input[type="range"] {
+  width: 102px;
+  accent-color: var(--accent);
+}
+.tool99 input[type="color"] {
+  width: 40px;
+  padding: 3px;
+}
+.editor99,
+.delta99,
+.crop99 {
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  margin: 12px 0;
+  padding: 13px;
+  background: var(--a);
+}
+.editor99 summary,
+.crop99 summary,
+.nxmedia summary,
+.assistant99 summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+.editor99 summary:after {
+  content: "+";
+  float: right;
+}
+.editor99[open] summary:after {
+  content: "−";
+}
+.layers99,
+.layer99,
+.layers99 .particles99 {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.layer99 {
+  filter: brightness(var(--lit));
+}
+.moving99 {
+  animation: zoom99 var(--tempo) ease-in-out infinite alternate;
+}
+@keyframes zoom99 {
+  from {
+    transform: scale(calc(1 + var(--depth)))
+      translate(calc(-33% * var(--depth)), 0);
+  }
+  to {
+    transform: scale(calc(1 + 1.6 * var(--depth)))
+      translate(calc(35% * var(--depth)), calc(-18% * var(--depth)));
+  }
+}
+.layers99 .particles99 {
+  pointer-events: none;
+  filter: none !important;
+  transform: none !important;
+}
+.stamp99 {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 5px;
+  font-weight: 550;
+  text-shadow: 0 2px 15px #041229b0;
+  text-align: center;
+  padding: 0 12%;
+  color: var(--fx);
+  font-size: clamp(18px, 2.1vw, 64px);
+  overflow-wrap: anywhere;
+  letter-spacing: 0.04em;
+}
+.stamp99 strong {
+  font: 600 clamp(62px, 8vw, 180px)/1 "Segoe UI";
+  letter-spacing: -0.05em;
+}
+.cinema .stamp99 {
+  font-size: 18px;
+}
+.cinema .stamp99 strong {
+  font-size: 55px;
+}
+.assistant99 {
+  display: grid;
+  grid-template-columns: minmax(190px, 32%) 1fr;
+  gap: 20px;
+  align-items: center;
+  padding: 17px 20px;
+  margin: 0 0 15px;
+  border-radius: var(--radius);
+  background: var(--a);
+}
+.assistant99 small:first-child {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.9px;
+  color: var(--accent);
+}
+.assistant99 meter {
+  width: 100%;
+  height: 13px;
+  display: block;
+  margin: 6px 0;
+}
+.assistant99 meter::-webkit-meter-optimum-value {
+  background: var(--accent);
+}
+.assistant99 p {
+  font-size: 13px;
+  line-height: 1.45;
+  margin: 4px 0 8px;
+}
+.assistant99 summary {
+  font-size: 12px;
+}
+.liveTile99 {
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: var(--radius);
+  background: linear-gradient(
+    118deg,
+    color-mix(in srgb, var(--tint) 14%, transparent),
+    transparent
+  );
+}
+.liveTile99 small {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: var(--tint);
+  font-size: 15px;
+}
+.liveTile99 b {
+  font-size: 24px;
+  font-weight: 550;
+}
+.liveTile99 svg {
+  width: 20px;
+}
+.crop99 {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.crop99 details label {
+  justify-content: space-between;
+}
+.nxmedia input[type="number"] {
+  width: 82px;
+}
+#shell .nxcmd > button {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 13px;
+  text-align: left;
+}
+#shell .nxcmd small {
+  color: var(--muted);
+}
+.recovery99 p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1050px) {
+  .cats99 {
+    gap: 4px;
+  }
+  .cats99 button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+}
+.tool99 label,
+.tool99 button {
+  white-space: nowrap;
+  overflow-wrap: normal;
+  flex: none;
+}
+#shell .editor99 .tool99 input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+}
+#shell .editor99 input[placeholder] {
+  flex: 1;
+  min-width: 125px;
+  max-width: 320px;
+}
+.lens99 {
+  position: fixed;
+  pointer-events: none;
+}
+#shell:not(.still):not([data-light="true"]) :is(.menu98, .center98, .nxcmd) {
+  backdrop-filter: url(#lens99) blur(11px) saturate(155%);
+  background-color: color-mix(in srgb, var(--rail) 86%, transparent);
+}
+.region99 {
+  aspect-ratio: 16/9;
+  width: 200px;
+  background: linear-gradient(135deg, #40526b, #263859);
+  border: 1px solid var(--edge);
+  margin-top: 10px;
+  position: relative;
+}
+.region99 i {
+  position: absolute;
+  background: var(--a);
+  border: 2px solid var(--accent);
+}

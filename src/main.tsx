@@ -89,6 +89,16 @@ import { Island, useIsland, Command, Boost } from "./Quick";
 import "./next.css";
 import "./glass.css";
 import "./desktop.css";
+import "./next99.css";
+import {
+  TileBody,
+  useExtensions,
+  Extensions,
+  useShortcut,
+  Hotkeys,
+  useLog,
+  Recovery,
+} from "./Options99";
 import {
   Accessory,
   DesktopSettings,
@@ -423,6 +433,7 @@ function App() {
       osc.start();
       osc.stop(ctx.currentTime + 0.07);
     }
+    if (p === 5) chooseCategory(0);
     go(p);
     search("");
     select(-1);
@@ -680,6 +691,19 @@ function App() {
       acrylic(false);
     });
   }, [blur]);
+  const lib = useExtensions(),
+    keybind = useShortcut(),
+    [location, navigate] = saved("nav-location99", "side"),
+    [matchWall, adapt] = saved("match-wall99", false),
+    [category, chooseCategory] = state(0);
+  useLog(err, engine.error, recording, telemetry.warning);
+  const accent99 =
+    matchWall && engine.active && engine.tint ? engine.tint : tone || accent;
+  const extra = lib.tiles.map((v) => "✦ " + v.title);
+  const boardOrder = [
+    ...widgets.filter((n) => !n.startsWith("✦ ") || extra.includes(n)),
+    ...extra.filter((n) => !widgets.includes(n)),
+  ];
   const [editing, edit] = state(false);
   const [naming, rename] = state(false);
   const w = () => getCurrentWindow();
@@ -724,6 +748,7 @@ function App() {
       id="shell"
       data-theme={g.auto && (hour >= 20 || hour < 8) ? "Midnight" : theme}
       data-layout={g.layout}
+      data-place={location}
       data-light={light && !(g.auto && (hour >= 20 || hour < 8))}
       data-glow={glow}
       data-blur={blur}
@@ -737,9 +762,9 @@ function App() {
         {
           "--accent":
             g.saturation === 100
-              ? tone || accent
+              ? accent99
               : "hsl(from " +
-                (tone || accent) +
+                accent99 +
                 " h calc(s * " +
                 g.saturation / 100 +
                 ") l)",
@@ -750,6 +775,25 @@ function App() {
         } as React.CSSProperties
       }
     >
+      <svg className="lens99" aria-hidden="true" width="0" height="0">
+        <defs>
+          <filter id="lens99" x="0" y="0" width="100%" height="100%">
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency=".009"
+              numOctaves="1"
+              result="wave"
+            />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="wave"
+              scale="8"
+              xChannelSelector="R"
+              yChannelSelector="B"
+            />
+          </filter>
+        </defs>
+      </svg>
       {back && <img className="backdrop" alt="" src={back.url} />}
       {intro && motion && (
         <div className="nexusIntro">
@@ -759,6 +803,8 @@ function App() {
       )}
       {telemetry.modal}
       <Command
+        engine={engine}
+        accessories={accessories}
         pages={pages}
         open={open}
         audio={audio}
@@ -874,7 +920,22 @@ function App() {
             title={t("Развернуть")}
             click={() => w().toggleMaximize()}
           />
-          <Btn i={X} title={t("Закрыть")} click={() => w().close()} />
+          <Btn
+            i={X}
+            title={t("Закрыть")}
+            click={() => {
+              if (
+                !recording ||
+                confirm(
+                  l(
+                    "Запись активна. Выйти без сохранения?",
+                    "Recording is active. Exit without saving?",
+                  ),
+                )
+              )
+                w().close();
+            }}
+          />
         </div>
       </header>
       <Sidebar
@@ -1208,7 +1269,7 @@ function App() {
                   </div>
                 </div>
               </section>
-              <Board order={widgets} editing={editing} move={configure}>
+              <Board order={boardOrder} editing={editing} move={configure}>
                 {widgets.includes("Система") && (
                   <section data-name="Система" className="system tile">
                     <button className="tilehead" onClick={() => open(0)}>
@@ -1255,7 +1316,6 @@ function App() {
                       })}
                   </section>
                 )}
-
                 {widgets.includes("Звук") && (
                   <section data-name="Звук" className="tile sound">
                     <button onClick={() => open(3)} className="tilehead">
@@ -1317,6 +1377,15 @@ function App() {
                     />
                   </section>
                 )}
+                {lib.tiles.map((v) => (
+                  <section
+                    className="tile"
+                    data-name={"✦ " + v.title}
+                    key={v.title}
+                  >
+                    <TileBody item={v} data={data} time={now} />
+                  </section>
+                ))}{" "}
               </Board>
             </div>
           )}
@@ -1671,162 +1740,263 @@ function App() {
           )}
           {page === 5 && (
             <div className="inner preferences">
-              <Appearance
-                theme={theme}
-                select={selectTheme}
-                tint={tint}
-                wall={wall}
-                change={background}
-              />
-              <div className="nx">
+              <div className="cats99">
                 {[
-                  [l("Светлая тема", "Light theme"), light, daylight],
-                  ["Acrylic", blur, acrylic],
-                  [l("Живой градиент", "Animated gradient"), glow, gradient],
-                  [l("Звуки интерфейса", "Interface sounds"), sound, beep],
-                ].map(([label, v, fn]: any) => (
-                  <label className="setting" key={label}>
-                    {label}
-                    <input
-                      type="checkbox"
-                      checked={v}
-                      onChange={() => fn(!v)}
-                    />
-                  </label>
+                  l("Интерфейс", "Appearance"),
+                  l("Мониторинг", "Monitoring"),
+                  l("Команды и HUD", "Quick Panel & HUD"),
+                  "Extensions",
+                  l("Диагностика", "Diagnostics"),
+                ].map((n, i) => (
+                  <button
+                    className={category === i ? "on" : ""}
+                    key={n}
+                    onClick={(e) => {
+                      chooseCategory(i);
+                      e.currentTarget.closest(".inner")!.scrollTop = 0;
+                    }}
+                  >
+                    {n}
+                  </button>
                 ))}
-                {sound && (
+              </div>
+              {category === 0 && (
+                <>
                   <label className="setting">
-                    {l("Звучание", "Chime")}
+                    {l("Навигация", "Navigation")}
                     <select
-                      value={chime}
-                      onChange={(e) => chooseSound(+e.target.value)}
+                      value={location}
+                      onChange={(e) => navigate(e.target.value)}
                     >
-                      {[320, 560, 780].map((n, i) => (
-                        <option value={n} key={n}>
-                          {["Velvet", "Glass", "Crystal"][i]}
-                        </option>
-                      ))}
+                      <option value="side">{l("Слева", "Left")}</option>
+                      <option value="bottom">{l("Снизу", "Bottom")}</option>
                     </select>
                   </label>
-                )}
-              </div>
-              <GlassSettings
-                g={g}
-                set={setGlass}
-                rail={rail}
-                update={update}
-                pages={pages}
-                theme={theme}
-                select={selectTheme}
-                accent={accent}
-                tint={tint}
-                refresh={refreshTab}
-              />
-              <label className="setting">
-                {t("Язык")}
-                <select
-                  aria-label="Language"
-                  value={lang}
-                  onChange={(e) => {
-                    setLocale(e.target.value);
-                    changeLang(e.target.value);
-                  }}
-                >
-                  <option value="ru">Русский</option>
-                  <option value="en">English</option>
-                </select>
-              </label>
-              <div className="setting">
-                {t("Акцентный цвет")}
-                <div>
-                  <input
-                    className="customAccent"
-                    type="color"
-                    aria-label={l("Свой цвет", "Custom accent")}
-                    value={accent}
-                    onChange={(e) => tint(e.target.value)}
+                  <div className="nx">
+                    <label className="setting">
+                      {l(
+                        "Подбирать акцент под активные обои",
+                        "Match accent to active wallpaper",
+                      )}
+                      <input
+                        type="checkbox"
+                        checked={matchWall}
+                        onChange={() => adapt(!matchWall)}
+                      />
+                    </label>
+                  </div>
+                  <Appearance
+                    theme={theme}
+                    select={selectTheme}
+                    tint={tint}
+                    wall={wall}
+                    change={background}
                   />
-                  {["#72e6c1", "#ddaaff", ...colors].map((c) => (
-                    <button
-                      key={c}
-                      aria-label={c}
-                      style={{ background: c, color: "#222", borderRadius: 30 }}
-                      onClick={() => tint(c)}
+                  <div className="nx">
+                    {[
+                      [l("Светлая тема", "Light theme"), light, daylight],
+                      ["Acrylic", blur, acrylic],
+                      [
+                        l("Живой градиент", "Animated gradient"),
+                        glow,
+                        gradient,
+                      ],
+                      [l("Звуки интерфейса", "Interface sounds"), sound, beep],
+                    ].map(([label, v, fn]: any) => (
+                      <label className="setting" key={label}>
+                        {label}
+                        <input
+                          type="checkbox"
+                          checked={v}
+                          onChange={() => fn(!v)}
+                        />
+                      </label>
+                    ))}
+                    {sound && (
+                      <label className="setting">
+                        {l("Звучание", "Chime")}
+                        <select
+                          value={chime}
+                          onChange={(e) => chooseSound(+e.target.value)}
+                        >
+                          {[320, 560, 780].map((n, i) => (
+                            <option value={n} key={n}>
+                              {["Velvet", "Glass", "Crystal"][i]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                  <GlassSettings
+                    g={g}
+                    set={setGlass}
+                    rail={rail}
+                    update={update}
+                    pages={pages}
+                    theme={theme}
+                    select={selectTheme}
+                    accent={accent}
+                    tint={tint}
+                    refresh={refreshTab}
+                  />
+                  <label className="setting">
+                    {t("Язык")}
+                    <select
+                      aria-label="Language"
+                      value={lang}
+                      onChange={(e) => {
+                        setLocale(e.target.value);
+                        changeLang(e.target.value);
+                      }}
                     >
-                      {accent === c && <Check />}
+                      <option value="ru">Русский</option>
+                      <option value="en">English</option>
+                    </select>
+                  </label>
+                  <div className="setting">
+                    {t("Акцентный цвет")}
+                    <div>
+                      <input
+                        className="customAccent"
+                        type="color"
+                        aria-label={l("Свой цвет", "Custom accent")}
+                        value={accent}
+                        onChange={(e) => tint(e.target.value)}
+                      />
+                      {["#72e6c1", "#ddaaff", ...colors].map((c) => (
+                        <button
+                          key={c}
+                          aria-label={c}
+                          style={{
+                            background: c,
+                            color: "#222",
+                            borderRadius: 30,
+                          }}
+                          onClick={() => tint(c)}
+                        >
+                          {accent === c && <Check />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  {(
+                    [
+                      [
+                        l("Экономия в трее", "Eco mode in tray"),
+                        ecoTray,
+                        ecoMode,
+                      ],
+                      [t("Анимации"), motion, animate],
+                      [t("Компактные строки"), dense, compact],
+                      [t("Подсказка о процессах"), tip, hint],
+                    ] as const
+                  ).map(([label, v, fn]) => (
+                    <button
+                      role="switch"
+                      aria-checked={v}
+                      className="setting"
+                      key={label}
+                      onClick={() => fn(!v)}
+                    >
+                      {label}
+                      <span className="toggle" aria-hidden="true" />
                     </button>
                   ))}
-                </div>
-              </div>
-              {(
-                [
-                  [l("Экономия в трее", "Eco mode in tray"), ecoTray, ecoMode],
-                  [t("Анимации"), motion, animate],
-                  [t("Компактные строки"), dense, compact],
-                  [t("Подсказка о процессах"), tip, hint],
-                ] as const
-              ).map(([label, v, fn]) => (
-                <button
-                  role="switch"
-                  aria-checked={v}
-                  className="setting"
-                  key={label}
-                  onClick={() => fn(!v)}
-                >
-                  {label}
-                  <span className="toggle" aria-hidden="true" />
-                </button>
-              ))}
-              <div className="setting">
-                {t("Интервал обновления")}
-                <select value={delay} onChange={(e) => rate(+e.target.value)}>
-                  {[1, 2, 5, 10].map((n) => (
-                    <option key={n} value={n}>
-                      {n} {t("с")}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <details className="sampling">
-                <summary>{l("Интервалы датчиков", "Sensor intervals")}</summary>
-                {[
-                  ...names,
-                  l("Батарея", "Battery"),
-                  l("Температуры", "Temperatures"),
-                ].map((name, i) => (
-                  <label className="setting" key={i}>
-                    {name}
+                </>
+              )}
+              {category === 1 && (
+                <>
+                  <div className="setting">
+                    {t("Интервал обновления")}
                     <select
-                      value={periods[i]}
-                      onChange={(e) =>
-                        setPeriods(
-                          periods.map((v, j) =>
-                            j === i ? +e.target.value : v,
-                          ),
-                        )
-                      }
+                      value={delay}
+                      onChange={(e) => rate(+e.target.value)}
                     >
-                      {(i === 6
-                        ? [5, 10, 20, 30, 60]
-                        : [0, 1, 2, 5, 10, 30, 60]
-                      ).map((n) => (
+                      {[1, 2, 5, 10].map((n) => (
                         <option key={n} value={n}>
-                          {n ? n + " " + t("с") : l("Общий", "Default")}
+                          {n} {t("с")}
                         </option>
                       ))}
                     </select>
-                  </label>
-                ))}
-              </details>
-              {hudPanel}
-              {telemetry.options}
+                  </div>
+                  <details className="sampling">
+                    <summary>
+                      {l("Интервалы датчиков", "Sensor intervals")}
+                    </summary>
+                    {[
+                      ...names,
+                      l("Батарея", "Battery"),
+                      l("Температуры", "Temperatures"),
+                    ].map((name, i) => (
+                      <label className="setting" key={i}>
+                        {name}
+                        <select
+                          value={periods[i]}
+                          onChange={(e) =>
+                            setPeriods(
+                              periods.map((v, j) =>
+                                j === i ? +e.target.value : v,
+                              ),
+                            )
+                          }
+                        >
+                          {(i === 6
+                            ? [5, 10, 20, 30, 60]
+                            : [0, 1, 2, 5, 10, 30, 60]
+                          ).map((n) => (
+                            <option key={n} value={n}>
+                              {n ? n + " " + t("с") : l("Общий", "Default")}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ))}
+                  </details>
+                  {telemetry.options}
+                </>
+              )}
+              {category === 2 && (
+                <>
+                  <Hotkeys keys={keybind} />
+                  {hudPanel}
+                </>
+              )}
+              {category === 3 && (
+                <Extensions
+                  lib={lib}
+                  settings={{ version: 1, theme, accent, glass: g }}
+                  apply={(v) => {
+                    selectTheme(v.theme);
+                    tint(v.accent);
+                    setGlass(v.glass);
+                  }}
+                  data={data}
+                />
+              )}
+              {category === 4 && (
+                <Recovery
+                  busy={
+                    !!(
+                      start ||
+                      recording ||
+                      engine.active ||
+                      hud ||
+                      island ||
+                      desktopOn ||
+                      dockOn ||
+                      frame.running
+                    )
+                  }
+                />
+              )}
             </div>
           )}
           {page === 6 && (
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.8
+                Nexus · 0.9.9
               </h2>
               <button
                 onClick={() =>
@@ -1846,7 +2016,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.8</span>
+          <span>v0.9.9</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(
