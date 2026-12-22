@@ -1,4 +1,4 @@
-<p align="center"><img src="src/nexus.png" width="100" alt="Nexus logo"></p>
+<p align="center"><img src="docs/nexus-logo.jpg" width="100" alt="Nexus logo"></p>
 
 # Nexus for Windows
 
