@@ -26,7 +26,7 @@
   <Grid.ColumnDefinitions><ColumnDefinition Width="306"/><ColumnDefinition/></Grid.ColumnDefinitions>
   <Canvas Width="306" Height="508" ClipToBounds="True">
    <Canvas.Clip><PathGeometry Figures="M20,0 L306,0 306,508 20,508 Q0,508 0,488 L0,20 Q0,0 20,0Z"/></Canvas.Clip>
-   <Rectangle Width="306" Height="508"><Rectangle.Fill><LinearGradientBrush StartPoint=".2,0" EndPoint=".8,1"><GradientStop Color="#09132D"/><GradientStop Color="#152B58" Offset=".45"/><GradientStop Color="#7961AB" Offset=".71"/><GradientStop Color="#12254C" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+   <Rectangle Width="306" Height="508"><Rectangle.Fill><LinearGradientBrush StartPoint=".2,0" EndPoint=".8,1"><GradientStop Color="#09132D"/><GradientStop Color="#113E61" Offset=".45"/><GradientStop Color="#524B96" Offset=".71"/><GradientStop Color="#12254C" Offset="1"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
    <Ellipse Width="410" Height="410" Canvas.Left="-203" Canvas.Top="-70"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#6735CEDA"/><GradientStop Color="#00112438" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
    <Ellipse Width="400" Height="400" Canvas.Left="45" Canvas.Top="3"><Ellipse.Fill><RadialGradientBrush><GradientStop Color="#79422CAB"/><GradientStop Color="#00112438" Offset="1"/></RadialGradientBrush></Ellipse.Fill></Ellipse>
    <Canvas Name="Sky"/>
@@ -35,8 +35,9 @@
    <Ellipse Width="6" Height="6" Fill="#A9FBFF" Canvas.Top="94" Canvas.Left="56"/>
    <Ellipse Width="5" Height="5" Fill="#E8B1FA" Canvas.Top="222" Canvas.Left="256"/>
    <Image Name="Mark" Width="136" Height="136" Canvas.Left="85" Canvas.Top="102" RenderOptions.BitmapScalingMode="HighQuality"/>
-   <TextBlock Text="N E X U S" Width="306" TextAlignment="Center" Canvas.Top="296" FontSize="27" FontWeight="SemiBold"/>
-   <TextBlock Name="Build" Width="306" TextAlignment="Center" Canvas.Top="342" Foreground="#DAE5FF" FontSize="12"/>
+   <TextBlock Text="N E X U S" Width="306" TextAlignment="Center" Canvas.Top="270" FontSize="27" FontWeight="SemiBold"/>
+   <Border Canvas.Top="307" Canvas.Left="93" Width="120" Height="27" CornerRadius="13" Background="#42102546" BorderBrush="#606FE5E0" BorderThickness="1"><TextBlock VerticalAlignment="Center" HorizontalAlignment="Center" FontSize="11" Foreground="#A1F9F1" FontWeight="SemiBold" Text="B E Y O N D"/></Border>
+   <TextBlock Name="Build" Width="306" TextAlignment="Center" Canvas.Top="338" Foreground="#DAE5FF" FontSize="12"/>
    <Path Fill="#574F94" Data="M0 389 L30 378 50 384 94 356 127 387 162 380 205 402 270 355 306 379 306 508 0 508Z"/>
    <Path Fill="#323965" Data="M0 374 L64 413 112 392 171 430 206 410 221 413 258 387 306 406 306 508 0 508Z"/>
    <Path Fill="#1A2547" Data="M0 424 L49 413 121 454 174 443 237 426 306 392 306 508 0 508Z"/>

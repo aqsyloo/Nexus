@@ -4,10 +4,14 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:NEXUS_RUNNER -ne 'github-hosted') {
     throw 'A disposable GitHub-hosted runner is required'
 }
 $install = (Resolve-Path 'output/Nexus-Setup-x64.exe').Path
-$folder = Join-Path $env:LOCALAPPDATA 'Programs\Nexus'
-$remove = Join-Path $env:LOCALAPPDATA 'Nexus\Setup\RemoveNexus.exe'
-$key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NexusDesktop'
-$link = Join-Path ([Environment]::GetFolderPath('Programs')) 'Nexus.lnk'
+$expected=(Get-Content 'src-tauri/tauri.conf.json' -Raw | ConvertFrom-Json).version
+$rc=$expected.Contains('-rc.')
+$name=if($rc){'Nexus Beyond RC'}else{'Nexus'}
+$folder=Join-Path $env:LOCALAPPDATA ("Programs\"+$name)
+$remove=Join-Path $env:LOCALAPPDATA ($name+'\Setup\RemoveNexus.exe')
+$key='HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\NexusDesktop'
+if($rc){$key+='RC'}
+$link=Join-Path ([Environment]::GetFolderPath('Programs')) ($name+'.lnk')
 foreach ($path in $folder,$remove,$key,$link) {
     if (Test-Path -LiteralPath $path) {throw "Unexpected preexisting path $path"}
 }
@@ -24,6 +28,16 @@ function Test-InstalledFiles {
 }
 Invoke-SetupCheck $install
 Test-InstalledFiles
+if((Get-ItemProperty $key).DisplayVersion -ne $expected){throw 'Version mismatch'}
+$env:NEXUS_ACTION='installed'
+$env:NEXUS_CURRENT=$expected
+$env:NEXUS_APP=Join-Path $folder 'Nexus.exe'
+function Get-SetupState {
+ $state=& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -Command (Get-Content 'src-tauri/src/updates.ps1' -Raw)
+ if($LASTEXITCODE){throw 'Detection failed'}
+ $state|ConvertFrom-Json
+}
+if(!(Get-SetupState).installed){throw 'Update channel not registered'}
 $note = Join-Path $folder 'keep.txt'
 Set-Content -LiteralPath $note -Value 'Preserve'
 Invoke-SetupCheck $install
@@ -33,6 +47,7 @@ $version=(Get-ItemProperty $key).DisplayVersion
 Set-ItemProperty $key DisplayVersion '0.0.1'
 Invoke-SetupCheck $install
 if((Get-ItemProperty $key).BackupVersion -ne '0.0.1'){throw 'Rollback copy missing'}
+if((Get-SetupState).backup -ne '0.0.1'){throw 'Backup not detected'}
 $revert=Start-Process -FilePath $remove -ArgumentList '/restore','/quiet' -WindowStyle Hidden -PassThru
 if(!$revert.WaitForExit(60000) -or $revert.ExitCode -ne 0 -or (Get-ItemProperty $key).DisplayVersion -ne '0.0.1'){throw 'Restore failed'}
 Test-InstalledFiles

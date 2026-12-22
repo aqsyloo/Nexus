@@ -17,7 +17,7 @@ pub fn screens(app: tauri::AppHandle) -> Result<Value, String> {
         .map(|m| m.position().y - top + m.size().height as i32)
         .max()
         .unwrap_or(1) as f64;
-    Ok(json!(monitors.iter().map(|m|json!({"x":100.*(m.position().x-left) as f64/w,"y":100.*(m.position().y-top) as f64/h,"w":100.*m.size().width as f64/w,"h":100.*m.size().height as f64/h,"width":m.size().width,"height":m.size().height})).collect::<Vec<_>>()))
+    Ok(json!(monitors.iter().map(|m|json!({"x":100.*(m.position().x-left) as f64/w,"y":100.*(m.position().y-top) as f64/h,"w":100.*m.size().width as f64/w,"h":100.*m.size().height as f64/h,"width":m.size().width,"height":m.size().height,"scale":m.scale_factor()})).collect::<Vec<_>>()))
 }
 #[tauri::command]
 pub fn pointer() -> Result<[f64; 2], String> {

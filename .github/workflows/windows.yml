@@ -27,11 +27,13 @@ jobs:
         run: |
           $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $crate = (cargo metadata --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).packages[0].version
-          if ($v -ne $crate -or ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -cne "v$v") -or $v -notmatch '^\d+\.\d+\.\d+(-beta\.\d+)?$') { throw 'Version mismatch' }
+          if ($v -ne $crate -or ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -cne "v$v") -or $v -notmatch '^\d+\.\d+\.\d+(-(beta|rc)\.[1-9]\d{0,3})?$') { throw 'Version mismatch' }
+          "RC=$($v.Contains('-rc.'))" >> $env:GITHUB_ENV
           "BETA=$($v.Contains('-beta.'))" >> $env:GITHUB_ENV
       - run: npm ci
       - run: npm run check
-      - run: node --test tests/persistence.test.mjs tests/stats.test.mjs tests/glass.test.mjs tests/motion.test.mjs tests/next99.test.mjs tests/beta2.test.mjs
+      - run: node --test tests/persistence.test.mjs tests/stats.test.mjs tests/glass.test.mjs tests/motion.test.mjs tests/next99.test.mjs tests/beta2.test.mjs tests/rc.test.mjs
+      - run: ./installer/test-channel.ps1
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo build --manifest-path src-tauri/Cargo.toml --release --locked
@@ -59,7 +61,7 @@ jobs:
           ./installer/build.ps1
           ./installer/test.ps1
       - name: Build and verify Windows Installer
-        if: env.BETA != 'True'
+        if: env.BETA != 'True' && env.RC != 'True'
         shell: pwsh
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
@@ -111,6 +113,10 @@ jobs:
           awk -v version="${GITHUB_REF_NAME#v}" '/^## / { if (active) exit; active=($2==version); next } active' CHANGELOG.md > notes.md
           test -s notes.md
           printf '\n[Follow Nexus on Telegram](https://t.me/nexusaq)\n' >> notes.md
+          if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
+            gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Beyond · Windows x64" --notes-file notes.md output/Nexus-Setup-x64.exe output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
+            exit 0
+          fi
           if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
             gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Beyond · Portable" --notes-file notes.md output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
             exit 0

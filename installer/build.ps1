@@ -4,15 +4,19 @@ $root=Split-Path $PSScriptRoot
 $framework=Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319'
 $compiler=Join-Path $framework 'csc.exe'
 $version=(Get-Content "$root/src-tauri/tauri.conf.json" -Raw|ConvertFrom-Json).version
-if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid version'}
+if($version -notmatch '^\d+\.\d+\.\d+(-rc\.[1-9]\d{0,3})?$'){throw 'Invalid version'}
+$base=$version.Split('-')[0]
+$rev=if($version.Contains('-rc.')){[int]$version.Split('.')[-1]}else{0}
 $work=New-Item -ItemType Directory -Force -Path "$Output.work"
 $out=New-Item -ItemType Directory -Force -Path $Output
 @"
 using System.Reflection;
 [assembly:AssemblyTitle("Nexus Setup")]
 [assembly:AssemblyProduct("Nexus")]
-[assembly:AssemblyVersion("$version.0")]
-[assembly:AssemblyFileVersion("$version.0")]
+[assembly:AssemblyVersion("$base.$rev")]
+[assembly:AssemblyFileVersion("$base.$rev")]
+[assembly:AssemblyInformationalVersion("$version")]
+namespace NexusSetup { internal static class BuildInfo { internal const string Version="$version"; } }
 "@ | Set-Content "$work\Version.cs" -Encoding ASCII
 $flags=@('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',"/win32icon:$root/src-tauri/icons/icon.ico","/win32manifest:$PSScriptRoot/setup.manifest",'/r:System.IO.Compression.dll','/r:System.Windows.Forms.dll','/r:System.Xaml.dll','/r:Microsoft.CSharp.dll')
 foreach($lib in 'PresentationCore','PresentationFramework','WindowsBase'){$flags+="/r:$framework\WPF\$lib.dll"}

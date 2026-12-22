@@ -8,14 +8,20 @@ using Microsoft.Win32;
 
 namespace NexusSetup {
  internal static class Package {
-  const string Key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NexusDesktop";
-  public static readonly string Version=Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
+  public const string Version=BuildInfo.Version;
+  public static readonly bool Preview=Version.Contains("-rc.");
+  public static readonly string Name=Preview?"Nexus Beyond RC":"Nexus";
+  static System.Version Rank(string v){
+   var parts=v.Split(new[]{"-rc."},StringSplitOptions.None);
+   return new System.Version(parts[0]+"."+(parts.Length==2?parts[1]:"65535"));
+  }
+  static readonly string Key=@"Software\Microsoft\Windows\CurrentVersion\Uninstall\NexusDesktop"+(Preview?"RC":"");
   static string Local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-  public static string Default=Path.Combine(Local,"Programs","Nexus");
-  static string Cache=Path.Combine(Local,"Nexus","Setup");
+  public static string Default=Path.Combine(Local,"Programs",Name);
+  static string Cache=Path.Combine(Local,Name,"Setup");
   static string Helper=Path.Combine(Cache,"RemoveNexus.exe");
-  const string CacheKey=@"HKEY_CURRENT_USER\Software\Nexus\Setup";
-  static string Link(bool desktop){return Path.Combine(Environment.GetFolderPath(desktop?Environment.SpecialFolder.DesktopDirectory:Environment.SpecialFolder.Programs),"Nexus.lnk");}
+  static readonly string CacheKey=@"HKEY_CURRENT_USER\Software\"+Name+@"\Setup";
+  static string Link(bool desktop){return Path.Combine(Environment.GetFolderPath(desktop?Environment.SpecialFolder.DesktopDirectory:Environment.SpecialFolder.Programs),Name+".lnk");}
   static string[] Names={"Nexus.exe","PresentMon.exe","PresentMon-LICENSE.txt","WebView2Loader.dll"};
   public static string Read(string name){return Registry.GetValue(@"HKEY_CURRENT_USER\"+Key,name,"") as string??"";}
   public static string Installed{get{return Read("InstallLocation");}}
@@ -38,7 +44,7 @@ namespace NexusSetup {
   }
   static void Shortcut(string link,string dir){
    dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-   dynamic s=shell.CreateShortcut(link);s.TargetPath=Path.Combine(dir,"Nexus.exe");s.WorkingDirectory=dir;s.Description="Nexus";s.Save();
+   dynamic s=shell.CreateShortcut(link);s.TargetPath=Path.Combine(dir,"Nexus.exe");s.WorkingDirectory=dir;s.Description=Name;s.Save();
   }
   // Retain one verified set of application binaries, never user files or the running removal helper.
   static void ClearBackup(string id,Dictionary<string,object> saved=null){
@@ -77,8 +83,8 @@ namespace NexusSetup {
    string prior=Installed;
    if(prior!=""&&!String.Equals(dir,prior,StringComparison.OrdinalIgnoreCase))throw new IOException("path");
    if(prior==""&&Directory.Exists(dir)&&Directory.GetFileSystemEntries(dir).Length>0)throw new IOException("occupied");
-   if(prior!=""&&new System.Version(Read("DisplayVersion"))>new System.Version(Version))throw new IOException("newer");
-   if(Legacy())throw new IOException("msi");
+   if(prior!=""&&Rank(Read("DisplayVersion"))>Rank(Version))throw new IOException("newer");
+   if(!Preview&&Legacy())throw new IOException("msi");
    Directory.CreateDirectory(dir);Directory.CreateDirectory(Cache);
    var rollback=new Stack<Action>();
    var clean=new List<string>();
@@ -148,7 +154,7 @@ namespace NexusSetup {
     using(var k=Registry.CurrentUser.CreateSubKey(Key)){
      foreach(string stale in new[]{"StartMenu","Desktop"})k.DeleteValue(stale,false);
      foreach(var kv in info)k.SetValue(kv.Key,kv.Value);
-     k.SetValue("DisplayName","Nexus");k.SetValue("DisplayVersion",Version);k.SetValue("Publisher","Nexus");
+     k.SetValue("DisplayName",Name);k.SetValue("DisplayVersion",Version);k.SetValue("Publisher","Nexus");
      k.SetValue("DisplayIcon",Path.Combine(dir,"Nexus.exe"));k.SetValue("InstallLocation",dir);
      k.SetValue("UninstallString","\""+Helper+"\"");k.SetValue("NoModify",1);k.SetValue("NoRepair",1);
     }

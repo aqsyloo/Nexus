@@ -15,11 +15,15 @@
 
 # Nexus for Windows
 
-## Beyond · 1.0 Beta 2
+## Beyond · Release Candidate 1
 
-[Download the portable Windows x64 beta](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-beta.2/Nexus-Windows-x64.zip) or [stay on the stable release](https://github.com/aqsyloo/Nexus/releases/latest). Extract the beta into a separate folder. Exit other copies before running Nexus.exe to avoid hotkey and desktop conflicts. The beta uses the same WebView2 profile as Beta 1, separate from the stable release. Older builds can discard new layers when saving a scene. Export your work before switching versions.
+[Install Beyond RC](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-rc.1/Nexus-Setup-x64.exe) · [Portable ZIP](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-rc.1/Nexus-Windows-x64.zip) · [Stable release](https://github.com/aqsyloo/Nexus/releases/latest)
 
-### New in Beta 2
+Exit other copies first. Setup installs Nexus Beyond RC in a separate per-user folder and creates its own shortcuts. Both RC packages use the Beta 2 profile. Keep the Beta ZIP if you need to switch back. Older builds can discard new layers when saving scenes. Export your work before switching versions.
+
+![Beyond RC setup](docs/beyond-setup.png)
+
+### Beyond features
 
 - **Nexus Intelligence** in Nexus Studio → Insights compares the selected session's 1% low to the median of up to five previous measured runs of that game. The comparison uses the game ID when present. Sessions without IDs match by name. Suggestions use local telemetry and cannot establish why a frame stalled.
 - **Wallpaper Studio** supports eight extra layers above the scene and weather. Put a cursor glow, playback history, gradient or caption on its own layer. Adjust opacity, size and position, toggle visibility and change stacking order. The last layer appears on top of the others. Visible visualizers read output peaks from Windows, without opening the microphone. The bars show recent levels over time. Cursor glow follows the pointer inside the preview or across the desktop.
@@ -29,7 +33,7 @@
 ### First launch and profiles
 
 - Select Gamer for automatic Game Boost during sessions, Work for the Professional layout, or Minimal for reduced motion and a five-second sampling interval. Reopen the wizard in Settings. Skip preserves your preferences.
-- In Settings → Diagnostics, export a .nexusprofile file to transfer language, layout, sidebar, appearance, sampling interval, automatic Game Boost and wallpaper playback preferences between beta installations. Import reloads the interface. Game history, local paths, Windows settings, media and account information stay on the original device.
+- In Settings → Diagnostics, export a .nexusprofile file to transfer language, layout, sidebar, appearance, sampling interval, automatic Game Boost and wallpaper playback preferences between Beta and RC installations. Import reloads the interface. Game history, local paths, Windows settings, media and account information stay on the original device.
 - In Nexus Studio → Insights, compare the last seven calendar days with the preceding seven. Playtime counts only the part of a session inside each window. Stability averages measured sessions by start date. Export includes game names and uses the latest 100 saved sessions.
 - In Settings → Quick Panel & HUD, use the arrows to move a reading one place to the left. In Wallpapers, try higher frame limits for built-in scenes. Monitor refresh, WebView2 and GPU performance determine actual output. Video playback follows the source.
 
@@ -43,7 +47,7 @@ Check resource usage, track time in games and control the volume without leaving
 
 ![Aurora preview and scene controls in Nexus](docs/wallpapers.png)
 
-Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws behind the desktop icons. Assign built-in scenes to individual monitors or use the current selection on all displays. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. Nexus tries to reconnect if Explorer restarts. Reapply the scene if it stays hidden. Fullscreen detection targets the primary display.
+Open **Wallpapers**, preview a scene and select **Apply wallpaper**. Nexus draws behind the desktop icons. Assign built-in scenes to individual monitors or use the current selection on all displays. Minimize to the tray to keep it running. **Stop** or exit Nexus to reveal your usual wallpaper. Desktop integration is experimental and depends on the Explorer window hierarchy. Nexus tries to reconnect if Explorer restarts. Reapply the scene if it stays hidden. When fullscreen pause is enabled, a foreground app covering any monitor pauses the whole scene. Monitor settings show physical resolution and Windows scaling.
 
 - Choose from 15 scenes. Select **10, 15, 20, 30 or 60 FPS** for built-in animations. The default is 20. The counters show canvas draw frequency, average draw time and an estimated single pixel buffer size. These are not total CPU, GPU or memory readings. Video timing follows the media.
 - Add favorites and playlist entries from the preview. Set a rotation interval or schedule built-in scenes by local time while playback is active. Click a scheduled entry to remove it. Monitor overrides take precedence.
@@ -111,7 +115,7 @@ In **Settings**, choose Aurora, Nebula, Ember, Tide, Midnight, Sakura, Cyberpunk
 
 ## Getting started
 
-![Nexus Setup in English](docs/setup.png)
+The MSI option below applies only to stable releases.
 
 Choose a Windows x64 package. All builds require Microsoft Edge WebView2 Runtime and are unsigned.
 
@@ -185,6 +189,6 @@ GitHub Actions checks the interface, runs Rust tests and tests EXE installation,
 
 ## Updates
 
-Nexus checks GitHub Releases daily unless disabled in Settings. Open **Release notes** or the new version badge to read the English changelog. The updater selects MSI for existing machine-wide installs and EXE otherwise. For a newer release, **Download** saves the installer to `%LOCALAPPDATA%\Nexus\Updates`. Nexus checks SHA-256 against the release checksum file after downloading and again before **Install** opens setup. Both files come from GitHub. Packages are unsigned. Installing from a portable copy leaves that copy intact. No performance metrics are sent to GitHub.
+Nexus checks GitHub Releases daily unless disabled in Settings. Open **Release notes** or the new version badge to read the English changelog. RC 1.0 checks for higher numbered 1.0.0 release candidates with EXE and checksum assets. Stable versions install separately. Only the installed RC supports updates on exit and rollback after an upgrade. For a newer release, **Download** saves the installer to `%LOCALAPPDATA%\Nexus Beyond RC\Updates`. Nexus checks SHA-256 against the release checksum file after downloading and again before **Install** opens setup. Both files come from GitHub. Packages are unsigned. Installing from a portable copy leaves that copy intact. No performance metrics are sent to GitHub.
 
 Follow [@nexusaq](https://t.me/nexusaq) for Nexus announcements.

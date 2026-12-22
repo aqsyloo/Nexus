@@ -12,6 +12,7 @@ type Screen = {
   h: number;
   width: number;
   height: number;
+  scale: number;
 };
 import { fxDefault, effectConfig } from "./analysis99";
 const config = {
@@ -178,7 +179,8 @@ export function GallerySettings({
         ))}
       {a.monitors.map((m, i) => (
         <label className="setting" key={i}>
-          {l("Монитор", "Monitor")} {i + 1} · {m.width} × {m.height}
+          {l("Монитор", "Monitor")} {i + 1} · {m.width} × {m.height} ·{" "}
+          {Math.round(100 * m.scale)}%
           <select
             value={cfg.screens[i] || ""}
             onChange={(e) =>

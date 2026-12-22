@@ -1,6 +1,7 @@
 import { Assistant, Delta } from "./Assistant";
 import { Update } from "./Update";
 import { read as loadPref, write as storePref } from "./persist";
+import { newerVersion } from "./versions";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -192,7 +193,7 @@ export function useTelemetry(
     try {
       const version = await invoke<string>("check_release");
       tag(version);
-      storePref("release-check", [Date.now(), version]);
+      storePref("rc-release-check", [Date.now(), version]);
     } catch {
       tag("error");
     } finally {
@@ -202,7 +203,7 @@ export function useTelemetry(
   useEffect(() => {
     if (!automatic) return;
     const run = () => {
-      const [stamp, version] = loadPref<[number, string]>("release-check", [
+      const [stamp, version] = loadPref<[number, string]>("rc-release-check", [
         0,
         "",
       ]);
@@ -213,16 +214,8 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "1.0.0-beta.2";
-  const newer = (() => {
-    if (!release || release === "error") return false;
-    const a = release.split(".").map(Number),
-      b = current.split("-")[0].split(".").map(Number);
-    for (let i = 0; i < 3; i++) {
-      if (a[i] !== b[i]) return a[i] > b[i];
-    }
-    return current.includes("-");
-  })();
+  const current = "1.0.0-rc.1";
+  const newer = newerVersion(current, release);
   const [setup, detect] = useState<{ installed: boolean; backup: string }>(),
     [autoInstall, allow] = pref("setup-updates", false),
     [restore, rollback] = useState(false),
@@ -247,7 +240,26 @@ export function useTelemetry(
   }, [setup, restore, automatic, autoInstall, newer]);
   const updates = (
     <>
-      <h2>{l("Обновления", "Updates")}</h2>
+      <h2>{l("Обновления", "Updates")} · Beyond RC</h2>
+      <p>
+        {l(
+          "Канал RC 1.0 · Стабильная версия устанавливается отдельно.",
+          "RC 1.0 channel · Stable releases install separately.",
+        )}
+      </p>
+      {setup && !setup.installed && (
+        <p>
+          {l(
+            "Для установки обновлений при выходе используйте установщик Beyond RC.",
+            "Use Beyond RC Setup for updates on exit.",
+          )}
+        </p>
+      )}
+      {setup?.installed && autoInstall && automatic && newer && (
+        <p role="status">
+          {l("Обновление после выхода", "Update on exit")} · v{release}
+        </p>
+      )}
       <button
         className="setting"
         role="switch"

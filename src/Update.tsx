@@ -1,3 +1,4 @@
+import { newerVersion } from "./versions";
 import React, { useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { langText as l } from "./Extras";
@@ -36,12 +37,7 @@ export function Update({
     run("notes");
   }, []);
   const busy = !["idle", "ready"].includes(stage);
-  const newer =
-    info &&
-    (info.version.localeCompare(current.split("-")[0], "en", {
-      numeric: true,
-    }) > 0 ||
-      current.startsWith(info.version + "-"));
+  const newer = info && newerVersion(current, info.version);
   return (
     <div className="updateShade">
       <div role="dialog" aria-modal="true" className="releasePanel">

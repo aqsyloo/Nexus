@@ -79,7 +79,7 @@ namespace NexusSetup {
      picker.SelectedPath=Directory.Exists(dir)?dir:Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
      if(picker.ShowDialog()!=System.Windows.Forms.DialogResult.OK)return;
      var path=picker.SelectedPath;
-     dir=String.Equals(Path.GetFileName(path),"Nexus",StringComparison.OrdinalIgnoreCase)?path:Path.Combine(path,"Nexus");
+     dir=String.Equals(Path.GetFileName(path),Package.Name,StringComparison.OrdinalIgnoreCase)?path:Path.Combine(path,Package.Name);
      Text("Hint").Text="";Labels();
     }
    };
@@ -102,7 +102,7 @@ namespace NexusSetup {
    }
    Labels();
 #if PREVIEW
-   ru=Environment.GetEnvironmentVariable("NEXUS_PREVIEW_LANG")=="ru";dir=@"C:\Users\Alex\AppData\Local\Programs\Nexus";prior="";Labels();
+   ru=Environment.GetEnvironmentVariable("NEXUS_PREVIEW_LANG")=="ru";dir=@"C:\Users\Alex\AppData\Local\Programs\"+Package.Name;prior="";Labels();
    if(Environment.GetEnvironmentVariable("NEXUS_PREVIEW_DONE")=="1"){finished=true;Labels();Text("Percent").Text="100%";Text("ActionText").Text=L("Готово","Complete");Get<Border>("Bar").Width=442;}
    window.ShowInTaskbar=false;window.Left=-5000;window.WindowStartupLocation=WindowStartupLocation.Manual;window.Show();
    window.UpdateLayout();var root=(FrameworkElement)window.Content;var r=new RenderTargetBitmap(836,526,96,96,PixelFormats.Pbgra32);
@@ -120,6 +120,14 @@ namespace NexusSetup {
    Text("Step").Text=finished?L("УСТАНОВЛЕНО","COMPLETE"):busy?L("УСТАНОВКА","INSTALLING"):L("НАСТРОЙКА","SETUP");
    Text("Heading").Text=finished?L("Nexus готов","Nexus is ready"):busy?L("Устанавливаем Nexus","Installing Nexus"):prior==""?L("Установка Nexus","Install Nexus"):L("Обновление Nexus","Update Nexus");
    Text("Sub").Text=finished?L("Откройте Nexus и настройте свою первую игровую сессию.","Open Nexus to set up your first gaming session."):busy?L("Копируем файлы и создаём ярлыки. После установки можно сразу запустить Nexus.","Copying your files and creating shortcuts. You can launch Nexus when setup finishes."):prior==""?L("Только для вашей учётной записи Windows. Ярлык появится в меню «Пуск».","Install for your Windows account. A shortcut will be added to the Start menu."):L("Закройте Nexus перед обновлением. Ваши настройки и история сохранятся.","Close Nexus before updating. Your settings and history will be kept.");
+   if(Package.Preview){
+    window.Title="Nexus Beyond RC";
+    Text("Step").Text=finished?L("ГОТОВО","READY"):busy?L("УСТАНОВКА","INSTALLING"):L("РЕЛИЗ-КАНДИДАТ","RELEASE CANDIDATE");
+    if(!busy&&!finished){
+     Text("Heading").Text=prior==""?L("Установка Beyond RC","Install Beyond RC"):L("Обновление Beyond RC","Update Beyond RC");
+     Text("Sub").Text=L("Отдельная установка с профилем Beta. Закройте Nexus перед продолжением.","Uses your Beta profile and a separate installation folder. Close Nexus before continuing.");
+    }
+   }
    Text("FolderLabel").Text=L("Папка установки","Installation folder");
    Text("Folder").Text=dir;Text("Folder").ToolTip=dir;
    Button("Browse").ToolTip=L("Выбрать папку","Browse");

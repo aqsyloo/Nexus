@@ -287,7 +287,7 @@ export function useLog(
   heat: boolean,
 ) {
   useEffect(() => {
-    eventLog("Nexus 1.0.0-beta.2");
+    eventLog("Nexus 1.0.0-rc.1");
     const error = () => eventLog("UI error");
     window.addEventListener("error", error);
     window.addEventListener("unhandledrejection", error);

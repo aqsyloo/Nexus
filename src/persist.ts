@@ -67,6 +67,13 @@ export function valid(key: string, x: any, fallback: any) {
       return [1, 5, 15, 30].includes(x);
     case "start":
       return Number.isSafeInteger(x) && x >= 0 && x <= Date.now();
+    case "rc-release-check":
+      return (
+        x.length === 2 &&
+        Number.isFinite(x[0]) &&
+        typeof x[1] === "string" &&
+        /^1\.0\.0-rc\.[1-9]\d{0,3}$/.test(x[1])
+      );
     case "release-check":
       return (
         x.length === 2 &&

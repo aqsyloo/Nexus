@@ -42,7 +42,7 @@ extern "system" {
     fn GetShellWindow() -> Handle;
     fn GetForegroundWindow() -> Handle;
     fn GetWindowRect(h: Handle, r: *mut Rect) -> i32;
-    fn GetSystemMetrics(index: i32) -> i32;
+
 }
 unsafe fn find(parent: Handle, after: Handle, class: windows::core::PCWSTR) -> Handle {
     FindWindowExW(parent, after, class.0, std::ptr::null())
@@ -142,6 +142,42 @@ pub async fn wallpaper(app: tauri::AppHandle, enable: bool) -> Result<(), String
     }
     result
 }
+fn covers(r: &Rect, x: i32, y: i32, w: u32, h: u32) -> bool {
+    w > 0
+        && h > 0
+        && r.left <= x
+        && r.top <= y
+        && i64::from(r.right) >= i64::from(x) + i64::from(w)
+        && i64::from(r.bottom) >= i64::from(y) + i64::from(h)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fullscreen_secondary() {
+        let left = Rect {
+            left: -2560,
+            top: -360,
+            right: 0,
+            bottom: 1080,
+        };
+        assert!(covers(&left, -2560, -360, 2560, 1440));
+        assert!(!covers(&left, 0, 0, 1920, 1080));
+        assert!(!covers(&left, -2560, -360, 2560, 1441));
+        assert!(covers(
+            &Rect {
+                left: 0,
+                top: -2160,
+                right: 3840,
+                bottom: 0
+            },
+            0,
+            -2160,
+            3840,
+            2160
+        ));
+    }
+}
 #[tauri::command]
 pub fn wall_status(app: tauri::AppHandle) -> serde_json::Value {
     let attached = app
@@ -149,7 +185,20 @@ pub fn wall_status(app: tauri::AppHandle) -> serde_json::Value {
         .and_then(|w| w.hwnd().ok())
         .is_some_and(|h| unsafe {
             let host = GetParent(h.0 as isize);
-            host != 0 && pid(host) != 0 && pid(host) == pid(GetShellWindow())
+            if host == 0 || pid(host) == 0 || pid(host) != pid(GetShellWindow()) {
+                return false;
+            }
+            let mut area = Rect::default();
+            let mut size = Rect::default();
+            if GetClientRect(host, &mut area) != 0
+                && GetClientRect(h.0 as isize, &mut size) != 0
+                && area.right > 0
+                && area.bottom > 0
+                && (area.right != size.right || area.bottom != size.bottom)
+            {
+                SetWindowPos(h.0 as isize, 0, 0, 0, area.right, area.bottom, 0x14);
+            }
+            true
         });
     let full = unsafe {
         let fg = GetForegroundWindow();
@@ -158,10 +207,17 @@ pub fn wall_status(app: tauri::AppHandle) -> serde_json::Value {
             && pid(fg) != pid(GetShellWindow())
             && pid(fg) != std::process::id()
             && GetWindowRect(fg, &mut r) != 0
-            && r.left <= 0
-            && r.top <= 0
-            && r.right >= GetSystemMetrics(0)
-            && r.bottom >= GetSystemMetrics(1)
+            && app.available_monitors().is_ok_and(|screens| {
+                screens.iter().any(|m| {
+                    covers(
+                        &r,
+                        m.position().x,
+                        m.position().y,
+                        m.size().width,
+                        m.size().height,
+                    )
+                })
+            })
     };
     serde_json::json!({"attached":attached,"full":full,"battery":super::sensors::battery()})
 }

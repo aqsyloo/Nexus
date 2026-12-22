@@ -338,16 +338,18 @@ export function WallpaperPage({
     <div className="inner wallpapers nx">
       {tabs}
       <div className="scene cinema">
-        <Layers fx={cfg.fx} fps={opts.fps} paused={still}>
-          <SceneView
-            scene={choice}
-            paused={still}
-            revision={e.revision}
-            fps={opts.fps}
-            speed={opts.speed}
-            onError={() => flag(true)}
-          />
-        </Layers>
+        {!suspended && (
+          <Layers fx={cfg.fx} fps={opts.fps} paused={still}>
+            <SceneView
+              scene={choice}
+              paused={still}
+              revision={e.revision}
+              fps={opts.fps}
+              speed={opts.speed}
+              onError={() => flag(true)}
+            />
+          </Layers>
+        )}
         <div>
           <small>NEXUS WALLPAPER ENGINE</small>
           <h2>{title(choice)}</h2>
@@ -425,7 +427,11 @@ export function WallpaperPage({
               aria-pressed={choice === s}
             >
               <div className="scene">
-                {s === "Local" ? <Monitor /> : <SceneView scene={s} small />}
+                {s === "Local" ? (
+                  <Monitor />
+                ) : (
+                  !suspended && <SceneView scene={s} small />
+                )}
               </div>
               {title(s)}
             </button>

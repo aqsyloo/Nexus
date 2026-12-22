@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const { TAG: tag, GH_TOKEN, TELEGRAM_BOT_TOKEN, PUBLISH } = process.env;
 const channel = "@nexusaq";
 const repo = "aqsyloo/Nexus";
-if (!/^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(tag) || !GH_TOKEN || !TELEGRAM_BOT_TOKEN)
+if (!/^v\d+\.\d+\.\d+(-(beta|rc)\.[1-9]\d{0,3})?$/.test(tag) || !GH_TOKEN || !TELEGRAM_BOT_TOKEN)
   throw Error("Check tag and workflow secrets");
 
 async function github(path, body) {
@@ -86,7 +86,7 @@ function caption(notes) {
     text +=
       "\nLive capture requires ETW permissions. Sensor availability varies by device.\n";
   text += installer
-    ? "\nWindows x64 · MSI or portable ZIP\n\n#Nexus #Windows #Update"
+    ? "\nWindows x64 · Setup or portable ZIP\n\n#Nexus #Windows #Update"
     : "\nWindows x64 · Portable\nExtract the ZIP and run Nexus.exe.\n\n#Nexus #Windows #Update";
   if (/[^\x20-\x7e\n•·–—’“”…]/u.test(text))
     throw Error("Review English release copy");
@@ -103,7 +103,7 @@ const download =
 if (
   release.tag_name !== tag ||
   release.draft ||
-  release.prerelease !== tag.includes("-beta.") ||
+  release.prerelease !== (tag.includes("-beta.")||tag.includes("-rc.")) ||
   !release.assets.some(
     (a) => a.browser_download_url === download && a.state === "uploaded",
   )

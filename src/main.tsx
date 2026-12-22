@@ -447,7 +447,10 @@ function App() {
     async function read() {
       try {
         const tracking = loadPref<string[]>("track-games", []).length > 0;
-        if (quiet && !tracking) return;
+        if (quiet && !tracking) {
+          set((old: any) => (old?.rows?.length ? { ...old, rows: [] } : old));
+          return;
+        }
         const d = await invoke<any>("snapshot", {
           periods: times,
           full,
@@ -666,7 +669,7 @@ function App() {
     [options, configureWall] = saved("engine", defaults);
   const g = validGlass(storedGlass) ? storedGlass : glass,
     rail = validSidebar(storedRail) ? storedRail : sidebar;
-  const back = useMedia("tab-" + page, rev),
+  const back = useMedia(tray ? "" : "tab-" + page, rev),
     engine = useWallpaper(!!start, options, () => inTray(true)),
     hour = new Date(now).getHours();
   const [theme, selectTheme] = saved("theme", "Aurora"),
@@ -1225,7 +1228,7 @@ function App() {
               )}
               <section className="hero">
                 {wall ? (
-                  <img className="ridge photo" src={wall} alt="" />
+                  !tray && <img className="ridge photo" src={wall} alt="" />
                 ) : g.hero === "Classic" ? (
                   <Ridge />
                 ) : (
@@ -2021,7 +2024,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 1.0.0-beta.2
+                Nexus · 1.0.0-rc.1
               </h2>
               <button
                 onClick={() =>
@@ -2041,7 +2044,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v1.0.0-beta.2</span>
+          <span>v1.0.0-rc.1</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(

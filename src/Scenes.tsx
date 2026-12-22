@@ -316,6 +316,7 @@ export const SceneView = React.memo(function SceneView({
       lazy?.disconnect();
       observer.disconnect();
       cancel();
+      canvas.width = canvas.height = 0;
     };
   }, [scene, small, wide, paused, speed, fps]);
   if (scene === "Local")

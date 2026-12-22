@@ -51,43 +51,16 @@ pub async fn ping_test() -> Result<Value, String> {
 }
 #[tauri::command]
 pub async fn check_release() -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let out = system("curl.exe")?
-            .args([
-                "-q",
-                "--fail",
-                "--silent",
-                "--max-time",
-                "10",
-                "--user-agent",
-                "Nexus-Desktop",
-                "--head",
-                "-o",
-                "NUL",
-                "-w",
-                "%{redirect_url}",
-                "https://github.com/aqsyloo/Nexus/releases/latest",
-            ])
-            .output()
-            .map_err(|_| "network")?;
-        let text = String::from_utf8_lossy(&out.stdout);
-        let version = text
-            .trim()
-            .strip_prefix("https://github.com/aqsyloo/Nexus/releases/tag/v")
-            .ok_or("version")?;
-        if version.split('.').count() != 3 || !version.split('.').all(|n| n.parse::<u32>().is_ok())
-        {
-            return Err("version".to_owned());
-        }
-        Ok(version.to_owned())
-    })
-    .await
-    .map_err(|_| "network")?
+    let result = update_msi("latest".to_string(), String::new()).await?;
+    result["version"]
+        .as_str()
+        .map(String::from)
+        .ok_or_else(|| "version".to_string())
 }
 #[tauri::command]
 pub fn release_page() -> Result<(), String> {
     system("explorer.exe")?
-        .arg("https://github.com/aqsyloo/Nexus/releases/latest")
+        .arg("https://github.com/aqsyloo/Nexus/releases")
         .spawn()
         .map(|_| ())
         .map_err(|e| e.to_string())
@@ -150,7 +123,7 @@ pub fn battery() -> Value {
 pub async fn update_msi(action: String, version: String) -> Result<Value, String> {
     if !matches!(
         action.as_str(),
-        "notes" | "download" | "install" | "installed"
+        "latest" | "notes" | "download" | "install" | "installed"
     ) {
         return Err("action".into());
     }

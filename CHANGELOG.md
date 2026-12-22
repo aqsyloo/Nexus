@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 1.0.0-rc.1
+
+- Install Nexus Beyond RC separately from stable Nexus or try the portable ZIP. Both use your existing Beta profile.
+- Opt in to automatic RC updates on exit. After a Setup upgrade, restore the previous installed build from Settings.
+- Pause wallpapers for fullscreen apps on any monitor and check each display's scale in Wallpapers.
+- Release wallpaper preview canvases, custom tab backgrounds and idle process rows when Nexus is in the tray.
+- Explore the refreshed Beyond installer in English or Russian.
+
+Close Nexus before setup. This unsigned Windows x64 release candidate has its own update channel. The first RC installation has no previous installed RC to restore. Keep your portable Beta folder if you want to return to Beta 2.
+
 ## 1.0.0-beta.2
 
 - Compare 1% lows with up to five earlier runs of the same game in Nexus Intelligence.
