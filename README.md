@@ -2,7 +2,9 @@
 
 Nexus объединяет мониторинг ПК, игровые сессии, заметки и управление звуком в одном окне. На вкладке «Обзор» выберите «Виджеты», чтобы настроить главную страницу. Настройки и заметка хранятся на компьютере.
 
-Если вы используете готовую сборку, распакуйте архив полностью и откройте Nexus.exe. Оставьте WebView2Loader.dll рядом с программой. Нужен Microsoft Edge WebView2 Runtime. Это тестовая сборка без цифровой подписи. Установка и права администратора не требуются.
+[Скачать Nexus для Windows x64](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [Все релизы](https://github.com/aqsyloo/Nexus/releases)
+
+Распакуйте архив полностью и откройте Nexus.exe. Оставьте WebView2Loader.dll рядом с программой. Нужен Microsoft Edge WebView2 Runtime. Сборка без цифровой подписи. Установка и права администратора не требуются.
 
 ## Управление
 
@@ -31,6 +33,3 @@ cargo build --manifest-path src-tauri/Cargo.toml
 ```
 
 Полученный файл находится в src-tauri/target/debug. При сборке GNU копируйте WebView2Loader.dll рядом с программой. Для релизной сборки добавьте --release к cargo build. Данные интерфейса сохраняются в localStorage профиля WebView2.
-
-Референсы дизайна и поведения — [Argus](https://github.com/Ray-lea/Argus), [Prism](https://github.com/FortoGraphy/prism-download-manager), [RustyFiles](https://github.com/gelenmedya/rustyfiles).
-
