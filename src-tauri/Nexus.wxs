@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Nexus" Language="1033" Version="$(var.Version)" Manufacturer="Nexus" UpgradeCode="8D2FCFAD-2E08-453B-A3AA-72179310FE84">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Nexus is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="Nexus.exe" SourceFile="src-tauri\icons\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="Nexus.exe" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLDIR" />
+    <UI>
+      <UIRef Id="WixUI_InstallDir" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="10">NOT Installed</Publish>
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="10">1</Publish>
+    </UI>
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="ProgramFiles64Folder">
+        <Directory Id="INSTALLDIR" Name="Nexus">
+          <Component Id="DesktopApp" Guid="*" Win64="yes">
+            <File Id="Exe" Source="Nexus\Nexus.exe" KeyPath="yes">
+              <Shortcut Id="LaunchNexus" Name="Nexus" Directory="ProgramMenuFolder" Advertise="yes" WorkingDirectory="INSTALLDIR" Icon="Nexus.exe" />
+            </File>
+          </Component>
+          <Component Id="PM" Guid="*" Win64="yes">
+            <File Source="Nexus\PresentMon.exe" KeyPath="yes" />
+          </Component>
+          <Component Id="License" Guid="*" Win64="yes">
+            <File Source="Nexus\PresentMon-LICENSE.txt" KeyPath="yes" />
+          </Component>
+        </Directory>
+      </Directory>
+    </Directory>
+    <Feature Id="Nexus" Title="Nexus" Level="1">
+      <ComponentRef Id="DesktopApp" />
+      <ComponentRef Id="PM" />
+      <ComponentRef Id="License" />
+    </Feature>
+  </Product>
+</Wix>

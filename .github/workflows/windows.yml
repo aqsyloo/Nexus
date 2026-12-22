@@ -49,8 +49,26 @@ jobs:
           Copy-Item README.md,CHANGELOG.md Nexus/
           Copy-Item docs Nexus/ -Recurse
           Compress-Archive Nexus output/Nexus-Windows-x64.zip
-          $hash = (Get-FileHash output/Nexus-Windows-x64.zip).Hash.ToLowerInvariant()
-          "$hash  Nexus-Windows-x64.zip" | Set-Content output/SHA256SUMS.txt -Encoding ascii
+      - name: Build and verify Windows Installer
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $wix = (Get-ChildItem 'C:\Program Files (x86)\WiX Toolset v3*\bin\candle.exe' | Select-Object -First 1).DirectoryName
+          & "$wix\candle.exe" -arch x64 "-dVersion=$version" src-tauri/Nexus.wxs
+          if ($LASTEXITCODE) { throw 'WiX compile failed' }
+          & "$wix\light.exe" -ext WixUIExtension -out output/Nexus-Windows-x64.msi Nexus.wixobj
+          if ($LASTEXITCODE) { throw 'WiX link failed' }
+          $msi = (Resolve-Path output/Nexus-Windows-x64.msi).Path
+          foreach ($action in '/i','/x') {
+            $proc = Start-Process msiexec.exe -ArgumentList "$action `"$msi`" /qn /norestart" -Wait -PassThru -WindowStyle Hidden
+            if ($proc.ExitCode) { throw "Installer failed with $($proc.ExitCode)" }
+            foreach ($file in 'Nexus.exe','PresentMon.exe','PresentMon-LICENSE.txt') {
+              if ((Test-Path "$env:ProgramFiles\Nexus\$file") -ne ($action -eq '/i')) { throw "Unexpected state of $file" }
+            }
+          }
+          Get-FileHash output/*.zip,output/*.msi | ForEach-Object {
+            "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
+          } | Set-Content output/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
           name: windows-x64
@@ -80,7 +98,7 @@ jobs:
           awk -v version="${GITHUB_REF_NAME#v}" '/^## / { if (active) exit; active=($2==version); next } active' CHANGELOG.md > notes.md
           test -s notes.md
           printf '\n[Follow Nexus on Telegram](https://t.me/nexusaq)\n' >> notes.md
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Windows x64" --notes-file notes.md output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Windows x64" --notes-file notes.md output/Nexus-Windows-x64.zip output/Nexus-Windows-x64.msi output/SHA256SUMS.txt
 
   telegram:
     needs: release

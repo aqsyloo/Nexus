@@ -83,6 +83,22 @@ pub async fn library() -> Vec<Value> {
             }
         }
     }
+    if let Some(base) = std::env::var_os("ProgramData") {
+        let dir = PathBuf::from(base).join(r"Epic\EpicGamesLauncher\Data\Manifests");
+        if let Ok(files) = fs::read_dir(dir) {
+            for file in files.flatten() {
+                let p = file.path();
+                if p.extension().and_then(|v| v.to_str()) != Some("item") {
+                    continue;
+                }
+                if let Some(g) = fs::read_to_string(p).ok().and_then(|s| epic(&s)) {
+                    if !items.iter().any(|other| other["epic"] == g["epic"]) {
+                        items.push(g)
+                    }
+                }
+            }
+        }
+    }
     items
 }
 #[tauri::command]
@@ -108,4 +124,57 @@ fn manifest() {
     fs::remove_dir(root.join("common/Test")).unwrap();
     fs::remove_dir(root.join("common")).unwrap();
     fs::remove_dir(root).unwrap();
+}
+
+fn epic(s: &str) -> Option<Value> {
+    let data: Value = serde_json::from_str(s.trim_start_matches('\u{feff}')).ok()?;
+    let path = PathBuf::from(data["InstallLocation"].as_str()?);
+    let name = data["DisplayName"].as_str()?.trim();
+    let app = data["AppName"].as_str()?;
+    if !path.is_absolute()
+        || path.parent().is_none()
+        || path.to_string_lossy().starts_with('\\')
+        || !path.is_dir()
+        || name.is_empty()
+        || data["bIsIncompleteInstall"] == true
+        || data["bIsApplication"] == false
+        || data["LaunchExecutable"].as_str()?.is_empty()
+        || app.is_empty()
+        || !app
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+    {
+        return None;
+    }
+    Some(json!({"path":path,"name":name,"epic":app,"size":data["InstallSize"]}))
+}
+
+#[tauri::command]
+pub async fn launch_epic(app_id: String) -> Result<(), String> {
+    if !library()
+        .await
+        .iter()
+        .any(|g| g["epic"].as_str() == Some(app_id.as_str()))
+    {
+        return Err("Игра не найдена. Обновите список.".into());
+    }
+    let win = std::env::var_os("SystemRoot").ok_or("Не найдена папка Windows")?;
+    Command::new(PathBuf::from(win).join("explorer.exe"))
+        .arg(format!(
+            "com.epicgames.launcher://apps/{app_id}?action=launch&silent=true"
+        ))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[test]
+fn epic_manifest() {
+    let mut v = json!({"InstallLocation":std::env::temp_dir(),"DisplayName":"Test","AppName":"Test1","LaunchExecutable":"game.exe"});
+    assert_eq!(epic(&v.to_string()).unwrap()["epic"], "Test1");
+    v["bIsIncompleteInstall"] = json!(true);
+    assert!(epic(&v.to_string()).is_none());
+    v["bIsIncompleteInstall"] = json!(false);
+    v["AppName"] = json!("bad?arg");
+    assert!(epic(&v.to_string()).is_none());
 }

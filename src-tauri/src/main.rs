@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod frames;
+mod gaming;
 mod icons;
 mod library;
 mod sensors;
@@ -208,6 +209,7 @@ fn telegram() -> Result<(), String> {
 fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
+        .manage(Mutex::new(None::<u32>))
         .manage(frames::Frames::default())
         .invoke_handler(tauri::generate_handler![
             icons::process_icon,
@@ -224,6 +226,9 @@ fn main() {
             volume,
             files,
             library::library,
+            library::launch_epic,
+            gaming::overlay,
+            gaming::economy,
             telegram,
             tools::tray_language,
             tools::capture,
@@ -233,7 +238,10 @@ fn main() {
             library::launch_steam
         ])
         .on_window_event(|w, e| {
-            if matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
+            if w.label() == "main" && matches!(e, tauri::WindowEvent::CloseRequested { .. }) {
+                if let Some(hud) = w.get_webview_window("hud") {
+                    let _ = hud.destroy();
+                }
                 w.state::<frames::Frames>().stop()
             }
         })

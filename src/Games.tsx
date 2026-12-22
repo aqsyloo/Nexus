@@ -1,3 +1,5 @@
+import { Week } from "./Gaming";
+import { langText as l } from "./Extras";
 import { t } from "./locale";
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -10,10 +12,19 @@ import {
   Clock,
   Star,
 } from "lucide-react";
-type Game = { name: string; path: string; id?: number; size?: number };
+type Game = {
+  name: string;
+  path: string;
+  id?: number;
+  epic?: string;
+  size?: number;
+};
 type Row = { path: string; name: string; app: boolean };
-type Session = { game: string; duration: string; key?: string };
+type Session = { start: number; game: string; duration: string; key?: string };
 interface Props {
+  profiles: Record<string, string>;
+  configure: (p: Record<string, string>) => void;
+  now: number;
   rows: Row[];
   sessions: Session[];
   start: number;
@@ -35,8 +46,12 @@ function local<T>(key: string, initial: T) {
   return [value, set] as const;
 }
 const normalize = (p: string) => p.replaceAll("/", "\\").toLowerCase();
-const keyOf = (g: Game) => (g.id ? "steam:" + g.id : normalize(g.path));
+const keyOf = (g: Game) =>
+  g.id ? "steam:" + g.id : g.epic ? "epic:" + g.epic : normalize(g.path);
 export function Games({
+  profiles,
+  configure,
+  now,
   rows,
   sessions,
   start,
@@ -75,7 +90,7 @@ export function Games({
       a.name.localeCompare(b.name),
   );
   const active = (g: Game) =>
-    g.id
+    g.id || g.epic
       ? [...paths].some((p) => p.startsWith(normalize(g.path) + "\\"))
       : paths.has(normalize(g.path));
   const [ignored, ignore] = useState<string[]>([]);
@@ -120,6 +135,7 @@ export function Games({
   );
   return (
     <div className="inner games">
+      <Week sessions={sessions} now={now} />
       <div className="bar">
         <input
           placeholder={t("Поиск по библиотеке")}
@@ -128,7 +144,7 @@ export function Games({
         />
         <button onClick={refresh}>
           <RefreshCw />
-          {t("Обновить Steam")}
+          {t("Обновить игры")}
         </button>
         <button onClick={open}>
           <Clock />
@@ -170,6 +186,12 @@ export function Games({
           "Автоучёт запускает таймер, пока процесс игры открыт и мониторинг активен. Одновременно учитывается одна сессия.",
         )}
       </p>
+      <p>
+        {l(
+          "Профиль действует во время сессии из библиотеки. Эко снижает приоритет Nexus и обновляет данные раз в 5 с. Точный режим обновляет их каждую секунду.",
+          "Profiles apply during library sessions. Eco lowers the priority of Nexus and samples every 5 s. Live samples every second.",
+        )}
+      </p>
       {start > 0 && (
         <button className="on" onClick={open}>
           {t("Сессия ·")} {game || t("Игра")}
@@ -181,7 +203,7 @@ export function Games({
           <Gamepad2 />
           <h2>
             {loading
-              ? t("Проверяем Steam…")
+              ? l("Ищем игры…", "Scanning games…")
               : games.length
                 ? t("Совпадений нет")
                 : t("Игры не найдены")}
@@ -220,12 +242,22 @@ export function Games({
             <div title={g.path}>
               <b>{g.name}</b>
               <small>
-                {g.id ? "Steam" : "Windows"} · {Math.floor(seconds / 3600)}{" "}
-                {t("ч")} {Math.floor(seconds / 60) % 60} {t("мин")}{" "}
+                {g.id ? "Steam" : g.epic ? "Epic Games" : "Windows"} ·{" "}
+                {Math.floor(seconds / 3600)} {t("ч")}{" "}
+                {Math.floor(seconds / 60) % 60} {t("мин")}{" "}
                 {g.size ? " · " + (g.size / 2 ** 30).toFixed(1) + t(" ГБ") : ""}
                 {on ? t(" · запущена") : ""}
               </small>
             </div>
+            <select
+              aria-label={l("Профиль", "Profile") + " · " + g.name}
+              value={profiles[k] || "default"}
+              onChange={(e) => configure({ ...profiles, [k]: e.target.value })}
+            >
+              <option value="default">{l("Обычный", "Default")}</option>
+              <option value="eco">{l("Эко", "Eco")}</option>
+              <option value="live">{l("Точный", "Live")}</option>
+            </select>
             <button
               aria-pressed={auto}
               className={auto ? "on" : ""}
@@ -235,11 +267,23 @@ export function Games({
             >
               {t("Автоучёт")} {auto ? t("вкл") : t("выкл")}
             </button>
-            {g.id && !on ? (
+            {(g.id || g.epic) && !on ? (
               <button
                 onClick={() =>
-                  invoke("launch_steam", { id: g.id })
-                    .then(() => info(t("Команда отправлена в Steam")))
+                  (g.epic
+                    ? invoke("launch_epic", { appId: g.epic })
+                    : invoke("launch_steam", { id: g.id })
+                  )
+                    .then(() =>
+                      info(
+                        g.epic
+                          ? l(
+                              "Запрос отправлен в Epic Games",
+                              "Requested launch via Epic Games",
+                            )
+                          : t("Команда отправлена в Steam"),
+                      ),
+                    )
                     .catch((e) => info(t(String(e))))
                 }
               >
@@ -257,7 +301,7 @@ export function Games({
                 {t("Таймер")}
               </button>
             )}
-            {!g.id && (
+            {!g.id && !g.epic && (
               <button
                 title={t("Убрать из библиотеки")}
                 onClick={() => {

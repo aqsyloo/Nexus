@@ -1,0 +1,121 @@
+.nexusHud {
+  height: 64px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  text-align: center;
+  background: #090f1eef;
+  border: 1px solid #6c8caa88;
+  border-radius: 13px;
+  font: 600 11px "Segoe UI";
+  color: #6fe6db;
+  letter-spacing: 1px;
+}
+.nexusHud div + div {
+  border-left: 1px solid #ffffff22;
+}
+.nexusHud b {
+  display: block;
+  color: white;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  margin-top: 3px;
+}
+.weekly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 24px;
+  background: linear-gradient(115deg, #283755aa, #412c6566);
+  border-radius: 16px;
+  margin-bottom: 18px;
+  border: 1px solid var(--edge);
+}
+.weekly strong {
+  display: block;
+  font-size: 27px;
+  font-weight: 550;
+  margin: 4px 0;
+}
+.days {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+}
+.days div {
+  width: 32px;
+  text-align: center;
+  color: #c6cbe2;
+  font-size: 12px;
+}
+.days i {
+  display: block;
+  margin: 0 auto 8px;
+  width: 75%;
+  border-radius: 5px;
+  background: linear-gradient(var(--accent), #7084fe);
+  transition: height 0.3s;
+}
+.days div:last-child {
+  color: var(--accent);
+}
+.gameRow select {
+  width: auto;
+  max-width: 145px;
+}
+.home .weekly {
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  gap: 16px;
+  padding: 15px 19px;
+  margin: 0;
+  background: #10172ec9;
+  backdrop-filter: blur(16px);
+}
+.home .days {
+  gap: 6px;
+}
+.home .days div {
+  width: 23px;
+}
+.home .weekly strong {
+  font-size: 22px;
+}
+.home .weekly small {
+  font-size: 11px;
+}
+@media (max-width: 1030px) {
+  .home .days {
+    display: none;
+  }
+  .gameRow {
+    gap: 5px;
+  }
+  .gameRow button {
+    padding-inline: 7px;
+  }
+  .gameRow select {
+    max-width: 110px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #shell:not(.still) :is(.weekly, .games .gameRow, .hero .session) {
+    animation: gamingIn 0.38s ease-out both;
+  }
+  #shell:not(.still) .hero .weekly {
+    animation-delay: 0.09s;
+  }
+  @keyframes gamingIn {
+    from {
+      opacity: 0;
+      transform: translateY(9px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}

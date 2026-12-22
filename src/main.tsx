@@ -57,6 +57,7 @@ import {
   ChevronDown,
   PencilLine,
 } from "lucide-react";
+import { Hud, Week, useGaming } from "./Gaming";
 import { Games } from "./Games";
 import logo from "./nexus.png";
 import { Library } from "lucide-react";
@@ -222,6 +223,14 @@ function App() {
     [now, tick] = state(Date.now()),
     [sessions, log] = saved<any[]>("sessions", []),
     [game, setGame] = saved("game", "");
+  const [gameKey, setKey] = saved("session-key", "");
+  const [profiles, configureGames] = saved<Record<string, string>>(
+    "gaming-profiles",
+    {},
+  );
+  const [hud, showHud] = state(false);
+  const profile = start && gameKey ? profiles[gameKey] : "";
+  const interval = profile === "eco" ? 5 : profile === "live" ? 1 : delay;
   const open = (p: number) => {
     go(p);
     search("");
@@ -241,14 +250,14 @@ function App() {
       } catch (e) {
         if (!done) error(t(String(e)));
       }
-      if (!done) timer = window.setTimeout(read, delay * 1000);
+      if (!done) timer = window.setTimeout(read, interval * 1000);
     }
     if (!paused) read();
     return () => {
       done = true;
       clearTimeout(timer);
     };
-  }, [delay, paused]);
+  }, [interval, paused]);
   effect(() => {
     let t = setInterval(() => tick(Date.now()), start ? 1000 : 30000);
     return () => clearInterval(t);
@@ -334,8 +343,16 @@ function App() {
     />
   );
 
-  const [gameKey, setKey] = saved("session-key", "");
   const telemetry = useTelemetry(data, page, paused, start);
+  const pct = (n: number) => (paused || n == null ? "—" : Math.round(n) + "%");
+  useGaming(profile, hud, notify, [
+    pct(data?.metrics[0]),
+    pct(data?.metrics[4]),
+    data?.total ? pct((100 * data.metrics[1]) / data.total) : "—",
+    telemetry.frame.running && telemetry.frame.fps != null
+      ? String(Math.round(telemetry.frame.fps))
+      : "—",
+  ]);
   const session = () => {
     if (start) {
       const latest = [
@@ -515,6 +532,20 @@ function App() {
         <section className="bar">
           <h1>{pages[page]}</h1>
           {telemetry.flags}
+          {[2, 7, 8].includes(page) && (
+            <button
+              aria-pressed={hud}
+              className={hud ? "on" : ""}
+              title={l(
+                "Поверх оконных игр · FPS при активном захвате",
+                "Windowed games · FPS during live capture",
+              )}
+              onClick={() => showHud(!hud)}
+            >
+              <Monitor />
+              {l("Оверлей", "Overlay")}
+            </button>
+          )}
           {page === 7 && (
             <>
               <span className="day">
@@ -630,6 +661,9 @@ function App() {
         )}
         <article className={page === 7 ? "dashboard" : ""}>
           <Games
+            profiles={profiles}
+            configure={configureGames}
+            now={now}
             rows={data?.rows ?? []}
             sessions={sessions}
             start={start}
@@ -673,6 +707,7 @@ function App() {
                 ) : (
                   <Ridge />
                 )}
+                <Week sessions={sessions} now={now} />
                 <div className="session">
                   <div className="eyebrow">
                     <Gamepad2 />
@@ -1230,7 +1265,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.6.0
+                Nexus · 0.7.0
               </h2>
               <button
                 onClick={() =>
@@ -1250,7 +1285,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.6.0</span>
+          <span>v0.7.0</span>
           {message || err || (
             <>
               {data?.host}
@@ -1259,7 +1294,7 @@ function App() {
           )}
           <button onClick={() => pause(!paused)}>
             <em />
-            {paused ? t("Пауза") : t("Обновление каждые ") + delay + t(" с")}
+            {paused ? t("Пауза") : t("Обновление каждые ") + interval + t(" с")}
             {paused ? <Play /> : <Pause />}
           </button>
         </footer>
@@ -1267,4 +1302,6 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  getCurrentWindow().label === "hud" ? <Hud /> : <App />,
+);
