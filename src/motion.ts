@@ -1,4 +1,4 @@
-export const rates = [10, 15, 20, 30, 60];
+export const rates = [10, 15, 20, 30, 60, 90, 120, 144];
 export const landscapes = [
   "Aurora",
   "Afterglow",

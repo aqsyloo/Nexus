@@ -6,6 +6,8 @@ import { localDay, period } from "./stats";
 import { read, write } from "./persist";
 import { Clips } from "./Clips";
 import { Activity, Sparkles, Gamepad2, Timer } from "lucide-react";
+import { stability } from "./analysis99";
+import { download } from "./Designer";
 import logo from "./nexus.png";
 export function useValue<T>(key: string, initial: T) {
   const [x, set] = useState<T>(() => read(key, initial));
@@ -212,6 +214,61 @@ function ActivityPage({ activity, enabled, enable, remind, reminder }: any) {
     </>
   );
 }
+function Weekly({ sessions }: { sessions: any[] }) {
+  const now = Date.now(),
+    start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - 6);
+  const previous = +start - 1;
+  const rows = period(sessions, 7, now),
+    prior = period(sessions, 7, previous);
+  const scores = (a: number, b: number) =>
+    sessions
+      .filter((s) => s.start >= a && s.start < b)
+      .map((s) => stability(s.stats))
+      .filter((n): n is number => n != null);
+  const values = scores(+start, now + 1),
+    before = new Date(start);
+  before.setDate(before.getDate() - 7);
+  const old = scores(+before, +start),
+    mean = (list: number[]) =>
+      list.length
+        ? Math.round(list.reduce((a, b) => a + b) / list.length)
+        : null;
+  const sum = (r: [string, number][]) => r.reduce((n, [, ms]) => n + ms, 0);
+  const weekly = {
+    generated: new Date(now).toISOString(),
+    from: start.toISOString(),
+    games: rows.map(([game, ms]) => ({ game, ms })),
+    previousWeekMs: sum(prior),
+    measuredSessions: values.length,
+    stability: mean(values),
+    previousStability: mean(old),
+  };
+  return (
+    <div>
+      <h2>{l("Отчёт за неделю", "Weekly report")}</h2>
+      <p>
+        {l(
+          "Последние 7 дней / предыдущие 7 дней",
+          "Last 7 days / previous 7 days",
+        )}{" "}
+        · {duration(sum(rows))} / {duration(sum(prior))}
+      </p>
+      <p>
+        {l("Стабильность", "Stability")} · {mean(values) ?? "—"} /{" "}
+        {mean(old) ?? "—"}　{l("Сессий с замерами", "Measured sessions")} ·{" "}
+        {values.length} / {old.length}
+      </p>
+      <button
+        disabled={!rows.length}
+        onClick={() => download("Nexus-week.json", weekly)}
+      >
+        {l("Скачать отчёт", "Download report")} ↓ JSON
+      </button>
+    </div>
+  );
+}
 function Wrapped({ sessions, game }: any) {
   const [days, range] = useState(7),
     [idx, pick] = useState(0),
@@ -299,6 +356,7 @@ function Wrapped({ sessions, game }: any) {
           </div>
         ))}
       </div>
+      <Weekly sessions={sessions} />
       <h2>Game Insights</h2>
       {s ? (
         <>

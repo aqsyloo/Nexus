@@ -1,0 +1,118 @@
+.beyond {
+  margin: auto;
+  padding: 28px;
+  width: min(670px, 90vw);
+  max-height: 92vh;
+  overflow: auto;
+  color: #f5f8ff;
+  background:
+    radial-gradient(ellipse at 2% 2%, #16495965, transparent 58%),
+    radial-gradient(ellipse at 95% 0%, #50347455, transparent 46%), #101724;
+  border: 1px solid #ffffff29;
+  border-radius: 24px;
+  box-shadow: 0 40px 130px #0009;
+}
+.beyond::backdrop {
+  background: #070c16ad;
+  backdrop-filter: blur(14px);
+}
+.beyond :is(.intro, .finish) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.beyond img {
+  width: 65px;
+}
+.beyond small {
+  letter-spacing: 3px;
+  color: #8ce4eb;
+  font-weight: 600;
+}
+.beyond h1 {
+  font-size: 27px;
+  margin: 6px 0;
+}
+.beyond select {
+  margin-left: auto;
+  background: #20283d;
+  color: white;
+}
+.beyond .specs {
+  margin: 18px 0 22px;
+  line-height: 1.75;
+  color: #c2d2e7;
+  border-left: 2px solid #65dfda;
+  padding-left: 14px;
+}
+.beyond .modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+.beyond .modes button {
+  height: auto;
+  min-height: 145px;
+  white-space: normal;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: start;
+  padding: 16px;
+  gap: 9px;
+  text-align: left;
+  background: #ffffff06;
+  border: 1px solid #ffffff21;
+  color: white;
+  border-radius: 15px;
+}
+.beyond .modes button[aria-pressed="true"] {
+  background: #51e2d715;
+  border-color: #70ddd7;
+}
+.beyond .modes button:hover {
+  background: #ffffff14;
+}
+.beyond .modes svg {
+  width: 23px;
+  height: 23px;
+  color: #74e0db;
+}
+.beyond strong {
+  font-size: 17px;
+}
+.beyond :is(span, p) {
+  color: #becce0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.beyond p {
+  min-height: 38px;
+  margin: 15px 0;
+}
+.beyond .finish {
+  justify-content: space-between;
+}
+.beyond .finish button {
+  padding: 10px 18px;
+  height: auto;
+  color: #fff;
+  background: #ffffff10;
+}
+.beyond .finish button:last-child {
+  background: #83e5da;
+  color: #0b2830;
+  font-weight: 650;
+}
+@keyframes enterBeyond {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #shell:not(.still) .beyond {
+    animation: enterBeyond 0.32s ease-out;
+  }
+}

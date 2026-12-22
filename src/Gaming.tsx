@@ -178,6 +178,24 @@ export function useGaming(
         ))}
       </div>
       <div className="bar" style={{ flexWrap: "wrap", height: "auto" }}>
+        {prefs.fields.map((id, i) => (
+          <button
+            key={id}
+            disabled={!i}
+            title={l("Сдвинуть влево", "Move left")}
+            onClick={() => {
+              const fields = prefs.fields.slice();
+              fields.splice(i, 1);
+              fields.splice(i - 1, 0, id);
+              save({ ...prefs, fields });
+            }}
+          >
+            {i ? "← " : ""}
+            {labels[id]}
+          </button>
+        ))}{" "}
+      </div>
+      <div className="bar" style={{ flexWrap: "wrap", height: "auto" }}>
         {labels.map((n, i) => {
           const enabled = prefs.fields.includes(i);
           return (

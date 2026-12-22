@@ -1,3 +1,4 @@
+import { nextFrame } from "./motion";
 import React, { useEffect, useRef, useState } from "react";
 import { langText as l } from "./Extras";
 import { effectConfig, effects, fxDefault } from "./analysis99";
@@ -47,8 +48,9 @@ export const Layers = React.memo(function Layers({
     ]);
     const draw = (n: number) => {
       if (!paused) id = requestAnimationFrame(draw);
-      if (n - last < 1000 / fps - 0.9 && last) return;
-      last = n;
+      const due = nextFrame(n, last, fps);
+      if (due === null) return;
+      last = due;
       const w = canvas.clientWidth,
         h = canvas.clientHeight;
       if (!w || !h) return;

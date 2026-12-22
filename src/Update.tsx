@@ -37,7 +37,11 @@ export function Update({
   }, []);
   const busy = !["idle", "ready"].includes(stage);
   const newer =
-    info && info.version.localeCompare(current, "en", { numeric: true }) > 0;
+    info &&
+    (info.version.localeCompare(current.split("-")[0], "en", {
+      numeric: true,
+    }) > 0 ||
+      current.startsWith(info.version + "-"));
   return (
     <div className="updateShade">
       <div role="dialog" aria-modal="true" className="releasePanel">

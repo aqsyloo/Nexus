@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const { TAG: tag, GH_TOKEN, TELEGRAM_BOT_TOKEN, PUBLISH } = process.env;
 const channel = "@nexusaq";
 const repo = "aqsyloo/Nexus";
-if (!/^v\d+\.\d+\.\d+$/.test(tag) || !GH_TOKEN || !TELEGRAM_BOT_TOKEN)
+if (!/^v\d+\.\d+\.\d+(-beta\.\d+)?$/.test(tag) || !GH_TOKEN || !TELEGRAM_BOT_TOKEN)
   throw Error("Check tag and workflow secrets");
 
 async function github(path, body) {
@@ -103,12 +103,12 @@ const download =
 if (
   release.tag_name !== tag ||
   release.draft ||
-  release.prerelease ||
+  release.prerelease !== tag.includes("-beta.") ||
   !release.assets.some(
     (a) => a.browser_download_url === download && a.state === "uploaded",
   )
 )
-  throw Error("A published stable Windows ZIP is required");
+  throw Error("A published Windows ZIP is required");
 const installer =
   release.assets.find(
     (a) =>

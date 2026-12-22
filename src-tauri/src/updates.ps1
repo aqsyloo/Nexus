@@ -43,7 +43,7 @@ if($env:NEXUS_ACTION -eq 'notes'){
   exit
 }
 if($auto){if($msi){throw "msi"};$env:NEXUS_EXPECTED=$v;$env:NEXUS_ACTION="download"}
-if($v -ne $env:NEXUS_EXPECTED -or [version]$v -le [version]$env:NEXUS_CURRENT){throw 'version'}
+if($v -ne $env:NEXUS_EXPECTED -or [version]$v -lt [version]($env:NEXUS_CURRENT.Split("-")[0]) -or $v -eq $env:NEXUS_CURRENT){throw 'version'}
 $file=if($msi){'Nexus-Windows-x64.msi'}else{'Nexus-Setup-x64.exe'}
 $url="https://github.com/$repo/releases/download/$tag/$file"
 $sums=& $curl -q --proto '=https' --proto-redir '=https' --max-time 20 --fail --silent --location "https://github.com/$repo/releases/download/$tag/SHA256SUMS.txt"

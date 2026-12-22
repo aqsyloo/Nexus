@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { read, write } from "./persist";
+import { read, write, valid } from "./persist";
 import { locale } from "./locale";
 import { langText as l } from "./Extras";
 import { download } from "./Designer";
 import { media } from "./Scenes";
-import { decodeTheme } from "./glassPrefs";
+import { decodeTheme, validSidebar } from "./glassPrefs";
 import { Tile, tags, tile, shortcuts } from "./analysis99";
 import { invoke } from "@tauri-apps/api/core";
 import { Box, Plus, Download, Trash2 } from "lucide-react";
@@ -237,7 +237,7 @@ export function useLog(
   heat: boolean,
 ) {
   useEffect(() => {
-    eventLog("Nexus 0.9.9");
+    eventLog("Nexus 1.0.0-beta.1");
     const error = () => eventLog("UI error");
     window.addEventListener("error", error);
     window.addEventListener("unhandledrejection", error);
@@ -287,6 +287,53 @@ function restore(data: Record<string, string | null>) {
   for (const k of keys) if (data[k] == null) localStorage.removeItem(k);
   for (const k of keys) if (data[k] != null) localStorage.setItem(k, data[k]!);
 }
+const transferable =
+  "lang mini panel dense interval color motion auto-boost glass sidebar engine theme light gradient nav-location99".split(
+    " ",
+  );
+function profile() {
+  return {
+    format: "nexus.profile.1",
+    settings: Object.fromEntries(
+      transferable.map((k) => [
+        k,
+        JSON.parse(localStorage.getItem(k) || "null"),
+      ]),
+    ),
+  };
+}
+function verifyProfile(raw: string) {
+  const { format, settings: v } = JSON.parse(raw);
+  if (
+    format !== "nexus.profile.1" ||
+    !validSidebar(v.sidebar) ||
+    !valid("engine", v.engine, {}) ||
+    !valid("lang", v.lang, "") ||
+    !valid("interval", v.interval, 0) ||
+    !["side", "bottom"].includes(v["nav-location99"])
+  )
+    throw Error();
+  const theme = decodeTheme(
+    JSON.stringify({
+      version: 1,
+      glass: v.glass,
+      theme: v.theme,
+      accent: v.color,
+    }),
+  );
+  v.glass = theme.glass;
+  for (const k of [
+    "light",
+    "gradient",
+    "auto-boost",
+    "motion",
+    "mini",
+    "panel",
+    "dense",
+  ])
+    if (typeof v[k] !== "boolean") throw Error();
+  return Object.fromEntries(transferable.map((k) => [k, JSON.stringify(v[k])]));
+}
 export function Recovery({ busy }: { busy: boolean }) {
   const [stamp, set] = useState(0),
     [msg, say] = useState(""),
@@ -308,7 +355,7 @@ export function Recovery({ busy }: { busy: boolean }) {
       error();
     }
   }
-  async function load() {
+  async function load(file?: File) {
     if (
       !confirm(
         l(
@@ -320,9 +367,11 @@ export function Recovery({ busy }: { busy: boolean }) {
       return;
     const before = snapshot();
     try {
-      const f = await media("prefs99");
+      const f = file || (await media("prefs99"));
       if (!f) throw Error();
-      restore(JSON.parse(await f.text()));
+      if (file && file.size > 65536) throw Error();
+      const raw = await f.text();
+      restore(file ? { ...before, ...verifyProfile(raw) } : JSON.parse(raw));
       location.reload();
     } catch {
       restore(before);
@@ -344,9 +393,36 @@ export function Recovery({ busy }: { busy: boolean }) {
             ? l("Обновить копию", "Replace snapshot")
             : l("Создать копию", "Back up")}
         </button>
-        <button disabled={busy || !stamp} onClick={load}>
+        <button disabled={busy || !stamp} onClick={() => load()}>
           {l("Восстановить", "Restore")}
         </button>
+        <button
+          onClick={() => {
+            try {
+              const p = profile();
+              verifyProfile(JSON.stringify(p));
+              download("Nexus.nexusprofile", p);
+            } catch {
+              error();
+            }
+          }}
+        >
+          {l("Экспорт профиля", "Export profile")}
+        </button>
+        <label className="fileButton">
+          {l("Импорт профиля", "Import profile")}
+          <input
+            type="file"
+            hidden
+            accept=".nexusprofile"
+            disabled={busy}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f && !busy) load(f);
+            }}
+          />
+        </label>
         {!!stamp && new Date(stamp).toLocaleString(locale)}
         {msg}
       </div>

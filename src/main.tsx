@@ -65,6 +65,7 @@ import {
 } from "lucide-react";
 import { Hud, Week, useGaming } from "./Gaming";
 import { Games } from "./Games";
+import { Welcome } from "./Beyond";
 import logo from "./nexus.png";
 import { Library } from "lucide-react";
 import { Tools, backup, langText as l } from "./Extras";
@@ -268,6 +269,7 @@ function App() {
     if (storageWarning()) on();
     return () => window.removeEventListener("nexus-storage-warning", on);
   }, []);
+  const [welcomed, welcomeDone] = saved("beyond-welcome", false);
   const [lang, changeLang] = saved("lang", "ru");
   const pages = [
       ...pageLabels.map(t),
@@ -852,6 +854,25 @@ function App() {
             </button>
           </div>
         </div>
+      )}
+      {!welcomed && (
+        <Welcome
+          data={data}
+          lang={lang}
+          language={(s) => {
+            setLocale(s);
+            changeLang(s);
+          }}
+          finish={(mode) => {
+            if (mode) {
+              setGlass({ ...g, layout: mode });
+              automate(mode === "Gaming");
+              animate(mode !== "Minimal");
+              rate(mode === "Minimal" ? 5 : 2);
+            }
+            welcomeDone(true);
+          }}
+        />
       )}
       <header data-tauri-drag-region>
         <b data-tauri-drag-region>
@@ -1828,6 +1849,9 @@ function App() {
                       </label>
                     )}
                   </div>
+                  <button onClick={() => welcomeDone(false)}>
+                    {l("Выбрать профиль", "Choose profile")}
+                  </button>
                   <GlassSettings
                     g={g}
                     set={setGlass}
@@ -1996,7 +2020,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.9
+                Nexus · 1.0.0-beta.1
               </h2>
               <button
                 onClick={() =>
@@ -2016,7 +2040,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.9</span>
+          <span>v1.0.0-beta.1</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(

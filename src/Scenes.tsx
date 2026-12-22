@@ -283,7 +283,7 @@ export const SceneView = React.memo(function SceneView({
         cost = count = 0;
       }
       if (!paused && !small) {
-        if (fps === 60) frame = requestAnimationFrame(tick);
+        if (fps >= 60) frame = requestAnimationFrame(tick);
         else
           timeout = window.setTimeout(
             () => {

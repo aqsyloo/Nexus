@@ -18,7 +18,7 @@ export function validSession(s: any): boolean {
         )))
   );
 }
-function valid(key: string, x: any, fallback: any) {
+export function valid(key: string, x: any, fallback: any) {
   if (
     x == null ||
     typeof x !== typeof fallback ||
@@ -28,7 +28,7 @@ function valid(key: string, x: any, fallback: any) {
   switch (key) {
     case "engine":
       return (
-        [10, 15, 20, 30, 60].includes(x.fps) &&
+        [10, 15, 20, 30, 60, 90, 120, 144].includes(x.fps) &&
         [0.5, 1, 1.5, 2].includes(x.speed) &&
         ["full", "game", "battery"].every((k) => typeof x[k] === "boolean")
       );

@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 1.0.0-beta.1
+
+- Try Beyond in a separate portable Windows build. Close the stable app before launching the beta.
+- Choose Gamer, Work or Minimal during setup and review a suggestion based on your hardware.
+- Compare playtime and frame stability across two weeks and export your report as JSON.
+- Reorder overlay readings and try 90, 120 or 144 FPS limits for built-in wallpapers on compatible displays.
+- Move interface preferences between beta profiles using a .nexusprofile file.
+
+This is a test release. Extract to a new folder. Stable installers remain on 0.9.9. Actual wallpaper frame rates depend on display refresh, WebView2 scheduling and GPU load.
+
 ## 0.9.9
 
 - Create moving wallpapers with rain, snow, fog, lighting, clocks and text. Share scenes as .nexuswall files.

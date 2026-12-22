@@ -20,17 +20,18 @@ test("wallpaper frame budgets across common refresh rates", () => {
         }
       }
       assert.ok(
-        Math.abs(frames - fps * 10) <= 1,
+        Math.abs(frames - Math.min(hz, fps) * 10) <= 1,
         JSON.stringify({ hz, fps, frames }),
       );
     }
   assert.ok(nextFrame(10000, 1, 60) > 10000);
 });
-test("60 FPS persists on restart", () => {
-  const value = { fps: 60, speed: 1, game: true, battery: true, full: true };
-  Object.defineProperty(globalThis, "localStorage", {
-    value: { getItem: () => JSON.stringify(value) },
-    configurable: true,
+for (const fps of rates)
+  test(fps + " FPS persists on restart", () => {
+    const value = { fps, speed: 1, game: true, battery: true, full: true };
+    Object.defineProperty(globalThis, "localStorage", {
+      value: { getItem: () => JSON.stringify(value) },
+      configurable: true,
+    });
+    assert.deepEqual(read("engine", {}), value);
   });
-  assert.deepEqual(read("engine", {}), value);
-});

@@ -563,6 +563,14 @@ export function WallpaperPage({
           </select>
         </label>
       ))}
+      {opts.fps > 60 && (
+        <p>
+          {l(
+            "Высокая частота увеличивает нагрузку на GPU. Реальная частота зависит от экрана и мощности ПК.",
+            "Higher limits increase GPU load. Actual frame rate depends on your display and hardware.",
+          )}
+        </p>
+      )}
       <GallerySettings gallery={e.gallery} choice={choice} />
       {(["game", "full", "battery"] as const).map((k, i) => (
         <label className="setting" key={k}>

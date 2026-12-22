@@ -15,6 +15,15 @@
 
 # Nexus for Windows
 
+## Beyond · 1.0 Beta 1
+
+[Download the portable Windows x64 beta](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-beta.1/Nexus-Windows-x64.zip) or [stay on the stable release](https://github.com/aqsyloo/Nexus/releases/latest). Extract the beta into a separate folder. Exit other copies before running Nexus.exe to avoid hotkey and desktop conflicts. The beta has its own WebView2 profile.
+
+- Select Gamer for automatic Game Boost during sessions, Work for the Professional layout, or Minimal for reduced motion and a five-second sampling interval. Reopen the wizard in Settings. Skip preserves your preferences.
+- In Settings → Diagnostics, export a .nexusprofile file to transfer language, layout, sidebar, appearance, sampling interval, automatic Game Boost and wallpaper playback preferences between beta installations. Import reloads the interface. Game history, local paths, Windows settings, media and account information stay on the original device.
+- In Nexus Studio → Insights, compare the last seven calendar days with the preceding seven. Playtime counts only the part of a session inside each window. Stability averages measured sessions by start date. Export includes game names and uses the latest 100 saved sessions.
+- In Settings → Quick Panel & HUD, use the arrows to move a reading one place to the left. In Wallpapers, try higher frame limits for built-in scenes. Monitor refresh, WebView2 and GPU performance determine actual output. Video playback follows the source.
+
 Check resource usage, track time in games and control the volume without leaving your dashboard. Switch between English and Russian in **Settings → Language**. Nexus saves your choices locally.
 
 [Nexus Setup EXE](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Setup-x64.exe) · [MSI for all users](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.msi) · [Portable ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)

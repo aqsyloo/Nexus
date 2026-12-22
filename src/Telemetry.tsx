@@ -213,15 +213,15 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.9";
+  const current = "1.0.0-beta.1";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
-      b = current.split(".").map(Number);
+      b = current.split("-")[0].split(".").map(Number);
     for (let i = 0; i < 3; i++) {
       if (a[i] !== b[i]) return a[i] > b[i];
     }
-    return false;
+    return current.includes("-");
   })();
   const [setup, detect] = useState<{ installed: boolean; backup: string }>(),
     [autoInstall, allow] = pref("setup-updates", false),

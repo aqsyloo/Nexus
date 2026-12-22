@@ -23,12 +23,12 @@ jobs:
           node-version: 24
           cache: npm
       - name: Validate release version
-        if: startsWith(github.ref, 'refs/tags/')
         shell: pwsh
         run: |
           $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $crate = (cargo metadata --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).packages[0].version
-          if ($v -ne $crate -or $env:GITHUB_REF_NAME -cne "v$v" -or $v -notmatch '^\d+\.\d+\.\d+$') { throw 'Version mismatch' }
+          if ($v -ne $crate -or ($env:GITHUB_REF_TYPE -eq "tag" -and $env:GITHUB_REF_NAME -cne "v$v") -or $v -notmatch '^\d+\.\d+\.\d+(-beta\.\d+)?$') { throw 'Version mismatch' }
+          "BETA=$($v.Contains('-beta.'))" >> $env:GITHUB_ENV
       - run: npm ci
       - run: npm run check
       - run: node --test tests/persistence.test.mjs tests/stats.test.mjs tests/glass.test.mjs tests/motion.test.mjs tests/next99.test.mjs
@@ -51,6 +51,7 @@ jobs:
           Copy-Item docs Nexus/ -Recurse
           Compress-Archive Nexus output/Nexus-Windows-x64.zip
       - name: Build and test Nexus Setup
+        if: env.BETA != 'True'
         env:
           NEXUS_RUNNER: ${{ runner.environment }}
         shell: pwsh
@@ -58,6 +59,7 @@ jobs:
           ./installer/build.ps1
           ./installer/test.ps1
       - name: Build and verify Windows Installer
+        if: env.BETA != 'True'
         shell: pwsh
         run: |
           $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
@@ -74,7 +76,10 @@ jobs:
               if ((Test-Path "$env:ProgramFiles\Nexus\$file") -ne ($action -eq '/i')) { throw "Unexpected state of $file" }
             }
           }
-          Get-FileHash output/*.zip,output/*.msi,output/*.exe | ForEach-Object {
+      - name: Hash packages
+        shell: pwsh
+        run: |
+          Get-FileHash -LiteralPath (Get-ChildItem output -File).FullName | ForEach-Object {
             "$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"
           } | Set-Content output/SHA256SUMS.txt -Encoding ascii
       - uses: actions/upload-artifact@v4
@@ -106,6 +111,10 @@ jobs:
           awk -v version="${GITHUB_REF_NAME#v}" '/^## / { if (active) exit; active=($2==version); next } active' CHANGELOG.md > notes.md
           test -s notes.md
           printf '\n[Follow Nexus on Telegram](https://t.me/nexusaq)\n' >> notes.md
+          if [[ "$GITHUB_REF_NAME" == *-beta.* ]]; then
+            gh release create "$GITHUB_REF_NAME" --prerelease --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Beyond · Portable" --notes-file notes.md output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
+            exit 0
+          fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Windows x64" --notes-file notes.md output/Nexus-Setup-x64.exe output/Nexus-Windows-x64.zip output/Nexus-Windows-x64.msi output/SHA256SUMS.txt
 
   telegram:
