@@ -81,3 +81,13 @@ jobs:
           test -s notes.md
           printf '\n[Follow Nexus on Telegram](https://t.me/nexusaq)\n' >> notes.md
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Windows x64" --notes-file notes.md output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
+
+  telegram:
+    needs: release
+    permissions:
+      contents: write
+    uses: ./.github/workflows/telegram.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}

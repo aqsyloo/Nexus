@@ -1,0 +1,49 @@
+name: Telegram
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      TELEGRAM_BOT_TOKEN:
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published Nexus version (vX.Y.Z)
+        required: true
+        type: string
+      publish:
+        description: Send to @nexusaq after checking bot permissions
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+concurrency:
+  group: telegram-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    if: github.repository == 'aqsyloo/Nexus' && (github.ref == 'refs/heads/main' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Render release artwork
+        run: node .github/telegram/card.mjs
+      - name: Check channel and announce release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
+        run: node .github/telegram/post.mjs
