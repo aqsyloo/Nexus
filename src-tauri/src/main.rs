@@ -243,15 +243,25 @@ async fn snapshot(
     full: bool,
     tracking: bool,
     need_windows: bool,
-    state: tauri::State<'_, Mutex<Option<Monitor>>>,
+    state: tauri::State<'_, std::sync::Arc<Mutex<Option<Monitor>>>>,
 ) -> Result<Value, String> {
-    let mut guard = state.lock().map_err(|_| "Ошибка мониторинга")?;
-    Ok(guard
-        .get_or_insert_with(Monitor::new)
-        .read(periods, full, tracking, need_windows))
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut guard = state.lock().map_err(|_| "Ошибка мониторинга")?;
+        Ok(guard
+            .get_or_insert_with(Monitor::new)
+            .read(periods, full, tracking, need_windows))
+    })
+    .await
+    .map_err(|_| "Ошибка мониторинга")?
 }
 #[tauri::command]
-fn volume(level: Option<u8>) -> Result<f32, String> {
+async fn volume(level: Option<u8>) -> Result<f32, String> {
+    tauri::async_runtime::spawn_blocking(move || master_volume(level))
+        .await
+        .map_err(|e| e.to_string())?
+}
+fn master_volume(level: Option<u8>) -> Result<f32, String> {
     endpoint_volume(level, None).map(|p| p.0)
 }
 fn endpoint_volume(level: Option<u8>, id: Option<&str>) -> Result<(f32, String), String> {
@@ -288,11 +298,11 @@ async fn files(app: tauri::AppHandle, folder: u8) -> Result<Vec<Value>, String> 
         _ => app.path().desktop_dir(),
     }
     .map_err(|e| e.to_string())?;
-    let entries = std::fs::read_dir(path).map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move||{let entries = std::fs::read_dir(path).map_err(|e| e.to_string())?;
     Ok(entries.flatten().filter_map(|e|{
  let meta=e.metadata().ok()?;
  Some(json!({"name":e.file_name().to_string_lossy(),"path":e.path(),"dir":meta.is_dir(),"size":meta.len(),"time":meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs()}))
- }).collect())
+ }).collect())}).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 fn telegram() -> Result<(), String> {
@@ -305,7 +315,7 @@ fn telegram() -> Result<(), String> {
 }
 fn main() {
     tauri::Builder::default()
-        .manage(Mutex::new(None::<Monitor>))
+        .manage(std::sync::Arc::new(Mutex::new(None::<Monitor>)))
         .manage(Mutex::new(None::<u32>))
         .manage(gaming::SessionVolume::default())
         .manage(care::Care::default())

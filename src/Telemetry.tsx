@@ -86,13 +86,18 @@ export function useTelemetry(
   const totals = useRef({ start, points: 0, cpu: 0, gpu: 0, gpus: 0, peak: 0 });
   const source = useRef(0);
   const lastScan = useRef(0);
+  const scan = useRef<Promise<unknown> | null>(null);
   const active = !paused && (page === 1 || !!start || hud);
   const [modal, dialog] = useState(false);
   useEffect(() => {
     if (page !== 1 || paused) return;
     let alive = true;
     function refresh() {
-      invoke("equipment")
+      if (!scan.current)
+        scan.current = invoke("equipment").finally(() => {
+          scan.current = null;
+        });
+      scan.current
         .then((x) => {
           if (alive) {
             hw(x);
@@ -101,11 +106,14 @@ export function useTelemetry(
         })
         .catch(() => {});
     }
-    if (Date.now() - lastScan.current > 60000) refresh();
+    const initial = window.setTimeout(() => {
+      if (Date.now() - lastScan.current > 60000) refresh();
+    }, 260);
     const id = setInterval(refresh, 120000);
     return () => {
       alive = false;
       clearInterval(id);
+      clearTimeout(initial);
     };
   }, [page === 1, paused]);
   useEffect(() => {
@@ -122,7 +130,7 @@ export function useTelemetry(
         id = window.setTimeout(sensor, heatDelay * 1000);
       }
     }
-    sensor();
+    id = window.setTimeout(sensor, start || hud ? 0 : 250);
     return () => {
       alive = false;
       clearTimeout(id);
@@ -204,7 +212,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.9.5";
+  const current = "0.9.6";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),

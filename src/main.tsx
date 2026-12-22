@@ -202,6 +202,34 @@ function Detail({ icon: I, title, value, sub, color = 0 }: any) {
 }
 const defaultWidgets = ["Система", "Звук", "Накопители"];
 const widgetNames = [...defaultWidgets, "Заметка"];
+function Batch<T>({
+  items,
+  children,
+}: {
+  items: T[];
+  children: (row: T) => React.ReactNode;
+}) {
+  const [limit, grow] = state(36);
+  const end = React.useRef<HTMLDivElement>(null);
+  const more = limit < items.length;
+  effect(() => {
+    if (!more || !end.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) grow((n) => n + 36);
+      },
+      { rootMargin: "320px" },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [limit, more]);
+  return (
+    <>
+      {items.slice(0, limit).map(children)}
+      {more && <div ref={end} style={{ height: 2 }} />}
+    </>
+  );
+}
 function App() {
   const [storageIssue, flagStorage] = state(storageWarning);
   effect(() => {
@@ -380,15 +408,17 @@ function App() {
           needWindows,
         });
         if (done) return;
-        set(d);
-        error("");
-        history((old) => [...old.slice(-60), d.metrics]);
+        React.startTransition(() => {
+          set(d);
+          error("");
+          history((old) => [...old.slice(-60), d.metrics]);
+        });
       } catch (e) {
         if (!done) error(t(String(e)));
       }
       if (!done) timer = window.setTimeout(read, interval * 1000);
     }
-    if (!paused) read();
+    if (!paused) timer = window.setTimeout(read, full || needWindows ? 60 : 0);
     return () => {
       done = true;
       clearTimeout(timer);
@@ -424,7 +454,9 @@ function App() {
       .catch((e) => notify(String(e)));
   effect(() => {
     let live = true;
-    if (page === 3 || page === 7) audio();
+    const id = window.setTimeout(() => {
+      if (page === 3 || page === 7) audio();
+    }, 110);
     if (page === 4) {
       list([]);
       notify("");
@@ -434,6 +466,7 @@ function App() {
     }
     return () => {
       live = false;
+      clearTimeout(id);
     };
   }, [page, folder, refresh]);
   const match = (s: string) => s.toLowerCase().includes(q.trim().toLowerCase());
@@ -1222,44 +1255,47 @@ function App() {
                         <b>{items.length}</b>
                         <hr />
                       </button>
-                      {!closed[g] &&
-                        items.map((r) => (
-                          <div
-                            key={r.pid}
-                            className={
-                              "row proc " + (pid === r.pid ? "selected" : "")
-                            }
-                            onClick={() => {
-                              select(pid === r.pid ? -1 : r.pid);
-                              show(true);
-                            }}
-                            title={r.path || r.name}
-                          >
-                            <div>
-                              <button
-                                title={t("Избранное")}
-                                className={
-                                  fav.includes(r.name) ? "marked" : "mark"
-                                }
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  star(
-                                    fav.includes(r.name)
-                                      ? fav.filter((x) => x !== r.name)
-                                      : [...fav, r.name],
-                                  );
-                                }}
-                              >
-                                <Star />
-                              </button>
-                              <ProcessIcon row={r} />
-                              <span>{r.name.replace(/\.exe$/i, "")}</span>
+                      {!closed[g] && (
+                        <Batch items={items}>
+                          {(r) => (
+                            <div
+                              key={r.pid}
+                              className={
+                                "row proc " + (pid === r.pid ? "selected" : "")
+                              }
+                              onClick={() => {
+                                select(pid === r.pid ? -1 : r.pid);
+                                show(true);
+                              }}
+                              title={r.path || r.name}
+                            >
+                              <div>
+                                <button
+                                  title={t("Избранное")}
+                                  className={
+                                    fav.includes(r.name) ? "marked" : "mark"
+                                  }
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    star(
+                                      fav.includes(r.name)
+                                        ? fav.filter((x) => x !== r.name)
+                                        : [...fav, r.name],
+                                    );
+                                  }}
+                                >
+                                  <Star />
+                                </button>
+                                <ProcessIcon row={r} />
+                                <span>{r.name.replace(/\.exe$/i, "")}</span>
+                              </div>
+                              <small>{r.pid}</small>
+                              <span>{fmt(r.cpu)} %</span>
+                              <span>{size(r.ram)}</span>
                             </div>
-                            <small>{r.pid}</small>
-                            <span>{fmt(r.cpu)} %</span>
-                            <span>{size(r.ram)}</span>
-                          </div>
-                        ))}
+                          )}
+                        </Batch>
+                      )}
                     </React.Fragment>
                   );
                 })}
@@ -1471,7 +1507,7 @@ function App() {
             />
           </div>
           {page === 4 && (
-            <div className="inner">
+            <div className="inner fileList">
               <div className="bar">
                 {[t("Загрузки"), t("Документы"), t("Рабочий стол")].map(
                   (s, i) => (
@@ -1489,9 +1525,8 @@ function App() {
                 )}
               </div>
               <p>{t("По дате изменения · Нажмите, чтобы скопировать путь")}</p>
-              {files
-                .filter((f) => match(f.name))
-                .map((f) => (
+              <Batch key={folder} items={files.filter((f) => match(f.name))}>
+                {(f) => (
                   <button
                     className="setting"
                     key={f.path}
@@ -1505,7 +1540,8 @@ function App() {
                     </small>
                     {f.dir ? t("Папка") : size(f.size)}
                   </button>
-                ))}
+                )}
+              </Batch>
               {!files.some((f) => match(f.name)) && <p>{t("Нет элементов")}</p>}
             </div>
           )}
@@ -1632,7 +1668,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.9.5
+                Nexus · 0.9.6
               </h2>
               <button
                 onClick={() =>
@@ -1652,7 +1688,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.9.5</span>
+          <span>v0.9.6</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(

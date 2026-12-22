@@ -140,7 +140,17 @@ pub fn power_plan(id: String) -> Result<(), String> {
     }
 }
 #[tauri::command]
-pub fn mixer(
+pub async fn mixer(
+    pid: Option<u32>,
+    level: Option<u8>,
+    mic: Option<bool>,
+    meter: bool,
+) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || mixer_impl(pid, level, mic, meter))
+        .await
+        .map_err(|e| e.to_string())?
+}
+fn mixer_impl(
     pid: Option<u32>,
     level: Option<u8>,
     mic: Option<bool>,

@@ -11,25 +11,28 @@ use windows::{
 #[tauri::command]
 pub async fn process_icon(
     pid: u32,
-    state: tauri::State<'_, std::sync::Mutex<Option<crate::Monitor>>>,
+    state: tauri::State<'_, std::sync::Arc<std::sync::Mutex<Option<crate::Monitor>>>>,
 ) -> Result<tauri::ipc::Response, ()> {
-    let path = {
-        let guard = state.lock().map_err(|_| ())?;
-        guard
-            .as_ref()
-            .and_then(|m| m.sys.process(sysinfo::Pid::from_u32(pid)))
-            .and_then(|p| p.exe())
-            .ok_or(())?
-            .to_owned()
-    };
-    if !path.is_absolute() || path.to_string_lossy().starts_with(r"\\") {
-        return Err(());
-    }
-    tauri::async_runtime::spawn_blocking(move || pixels(&path))
-        .await
-        .map_err(|_| ())?
-        .map(tauri::ipc::Response::new)
-        .ok_or(())
+    let state = state.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = {
+            let guard = state.lock().map_err(|_| ())?;
+            guard
+                .as_ref()
+                .and_then(|m| m.sys.process(sysinfo::Pid::from_u32(pid)))
+                .and_then(|p| p.exe())
+                .ok_or(())?
+                .to_owned()
+        };
+        if !path.is_absolute() || path.to_string_lossy().starts_with(r"\\") {
+            return Err(());
+        }
+        Ok::<_, ()>(pixels(&path))
+    })
+    .await
+    .map_err(|_| ())??
+    .map(tauri::ipc::Response::new)
+    .ok_or(())
 }
 fn pixels(path: &Path) -> Option<Vec<u8>> {
     let name = HSTRING::from(path.as_os_str());

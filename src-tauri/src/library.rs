@@ -51,6 +51,11 @@ fn steam_root() -> PathBuf {
 }
 #[tauri::command]
 pub async fn library() -> Vec<Value> {
+    tauri::async_runtime::spawn_blocking(scan_library)
+        .await
+        .unwrap_or_default()
+}
+fn scan_library() -> Vec<Value> {
     let root = steam_root();
     let vdf = fs::read_to_string(root.join("steamapps/libraryfolders.vdf")).unwrap_or_default();
     let mut paths = vec![root];
@@ -99,10 +104,7 @@ pub async fn library() -> Vec<Value> {
             }
         }
     }
-    if let Ok(Ok(Value::Array(games))) =
-        tauri::async_runtime::spawn_blocking(|| crate::sensors::ps(include_str!("stores.ps1")))
-            .await
-    {
+    if let Ok(Value::Array(games)) = crate::sensors::ps(include_str!("stores.ps1")) {
         for g in games {
             if !items
                 .iter()

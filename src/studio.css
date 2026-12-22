@@ -13,11 +13,9 @@
   background:
     linear-gradient(125deg, #ffffff06, transparent),
     color-mix(in srgb, var(--panel) 76%, transparent);
-  backdrop-filter: blur(20px);
 }
 #shell:not([data-theme="OLED"]) nav {
   background: color-mix(in srgb, var(--rail) 74%, transparent);
-  backdrop-filter: blur(14px);
 }
 .nexusIntro,
 .updateShade {
@@ -69,13 +67,19 @@
 @media (prefers-reduced-motion: no-preference) {
   #shell:not(.still) article > :is(.inner, .home, .table),
   #shell:not(.still) .gameDetails {
-    animation: appear 0.24s ease-out;
+    animation: panel-in 135ms ease-out;
   }
   #shell:not(.still) .graph path {
     transition: d 0.45s ease-out;
   }
   #shell:not(.still) .roll {
     animation: appear 0.23s ease;
+  }
+  @keyframes panel-in {
+    from {
+      opacity: 0.78;
+      transform: translateY(2px);
+    }
   }
   @keyframes appear {
     from {

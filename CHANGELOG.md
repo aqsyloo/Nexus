@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 0.9.6
+
+- Try Nexus Setup, the new Windows x64 EXE installer. Choose English or Russian, pick a folder and add an optional desktop shortcut.
+- Switch between tabs more smoothly. Nexus now loads long lists in batches and does more system work in the background.
+- Keep the installer format that matches your setup. Existing MSI installations continue receiving MSI updates.
+
+Use Nexus-Setup-x64.exe for a new installation in your Windows account. Close Nexus before installing updates. To switch from MSI to EXE, uninstall the MSI copy first in Windows Settings. The portable ZIP is still available.
+
+The packages are unsigned. Nexus requires Microsoft Edge WebView2 Runtime. Setup uses the Windows .NET Framework 4.8 runtime.
+
 ## 0.9.5
 
 - Open Nexus Studio to set up Game Boost, review Game Insights and export a Gaming Wrapped card.

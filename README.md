@@ -17,7 +17,7 @@
 
 Check resource usage, track time in games and control the volume without leaving your dashboard. Switch between English and Russian in **Settings → Language**. Nexus saves your choices locally.
 
-[Windows installer](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.msi) · [Portable ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)
+[Nexus Setup EXE](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Setup-x64.exe) · [MSI for all users](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.msi) · [Portable ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)
 
 ![Nexus Overview with system graphs, the game timer and storage](docs/overview.png)
 
@@ -53,7 +53,11 @@ In **Settings**, choose Aurora, Nebula, Ember, Tide, Midnight, Sakura, Cyberpunk
 
 ## Getting started
 
-Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and are unsigned.
+![Nexus Setup in English](docs/setup.png)
+
+Choose a Windows x64 package. All builds require Microsoft Edge WebView2 Runtime and are unsigned.
+
+- **Nexus Setup EXE** installs for your account using .NET Framework 4.8. Choose a local folder, then select Install. Setup creates a Start menu shortcut and can add one to your desktop. Close Nexus before upgrading. Windows Settings → Apps removes the installed application. User settings, clips, history and the small cached removal utility remain. If you have an MSI installation, use MSI to update it or remove it first to switch to EXE.
 
 - **MSI** installs Nexus for all users with administrator approval. Open Nexus from Start and remove it through Windows Settings → Apps.
 - **Portable ZIP** runs without installation. Extract the entire folder, then open `Nexus.exe`.
@@ -118,10 +122,10 @@ The executable is in `src-tauri/target/release`. For GNU builds, distribute the 
 
 ## Release workflow
 
-GitHub Actions checks the interface, runs Rust tests and verifies MSI installation and removal. A version tag matching Cargo, Tauri and [CHANGELOG.md](CHANGELOG.md) publishes the MSI, ZIP and SHA-256 checksums. The release workflow then posts the announcement to Telegram.
+GitHub Actions checks the interface, runs Rust tests and tests EXE installation, upgrades, rollback and removal as well as MSI installation and removal. A version tag matching Cargo, Tauri and [CHANGELOG.md](CHANGELOG.md) publishes the EXE, MSI, ZIP and SHA-256 checksums. The release workflow then posts the announcement to Telegram.
 
 ## Updates
 
-Nexus checks GitHub Releases daily unless disabled in Settings. Open **Release notes** or the new version badge to read the English changelog. For a newer release, **Download MSI** saves the installer to `%LOCALAPPDATA%\Nexus\Updates`. Nexus checks SHA-256 against the release checksum file after downloading and again before **Install MSI** opens Windows Installer. Both files come from GitHub. Packages are unsigned. Installing from a portable copy leaves that copy intact. No performance metrics are sent to GitHub.
+Nexus checks GitHub Releases daily unless disabled in Settings. Open **Release notes** or the new version badge to read the English changelog. The updater selects MSI for existing machine-wide installs and EXE otherwise. For a newer release, **Download** saves the installer to `%LOCALAPPDATA%\Nexus\Updates`. Nexus checks SHA-256 against the release checksum file after downloading and again before **Install** opens setup. Both files come from GitHub. Packages are unsigned. Installing from a portable copy leaves that copy intact. No performance metrics are sent to GitHub.
 
 Follow [@nexusaq](https://t.me/nexusaq) for Nexus announcements.

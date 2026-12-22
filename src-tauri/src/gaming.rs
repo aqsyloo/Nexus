@@ -153,7 +153,7 @@ pub fn session_volume(
         *guard = Some((old, (set * 100.).round() as u8, id));
         return Ok(set);
     }
-    super::volume(None)
+    super::master_volume(None)
 }
 
 #[tauri::command]

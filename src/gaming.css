@@ -73,7 +73,6 @@
   padding: 15px 19px;
   margin: 0;
   background: #10172ec9;
-  backdrop-filter: blur(16px);
 }
 .home .days {
   gap: 6px;
@@ -103,10 +102,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   #shell:not(.still) :is(.weekly, .games .gameRow, .hero .session) {
-    animation: gamingIn 0.38s ease-out both;
+    animation: gamingIn 150ms ease-out both;
   }
   #shell:not(.still) .hero .weekly {
-    animation-delay: 0.09s;
+    animation-delay: 0s;
   }
   @keyframes gamingIn {
     from {

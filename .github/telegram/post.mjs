@@ -109,11 +109,18 @@ if (
   )
 )
   throw Error("A published stable Windows ZIP is required");
-const installer = release.assets.find(
-  (a) =>
-    a.state === "uploaded" &&
-    a.browser_download_url === download.replace(/\.zip$/, ".msi"),
-);
+const installer =
+  release.assets.find(
+    (a) =>
+      a.state === "uploaded" &&
+      a.browser_download_url ===
+        download.replace("Nexus-Windows-x64.zip", "Nexus-Setup-x64.exe"),
+  ) ||
+  release.assets.find(
+    (a) =>
+      a.state === "uploaded" &&
+      a.browser_download_url === download.replace(/\.zip$/, ".msi"),
+  );
 const notes = release.body || "";
 if (notes.includes("<!-- nexus-telegram:")) {
   console.log(

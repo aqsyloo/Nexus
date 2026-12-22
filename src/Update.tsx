@@ -9,17 +9,22 @@ export function Update({
   current: string;
   close: () => void;
 }) {
-  const [info, set] = useState<{ version: string; notes: string }>(),
+  const [info, set] = useState<{
+      version: string;
+      notes: string;
+      kind: "EXE" | "MSI";
+    }>(),
     [stage, status] = useState("notes"),
     [error, fail] = useState(false);
   const run = async (action: string) => {
     status(action);
     fail(false);
     try {
-      const response = await invoke<{ version: string; notes: string }>(
-        "update_msi",
-        { action, version: info?.version || "" },
-      );
+      const response = await invoke<{
+        version: string;
+        notes: string;
+        kind: "EXE" | "MSI";
+      }>("update_msi", { action, version: info?.version || "" });
       if (action === "notes") set(response);
       status(action === "download" ? "ready" : "idle");
     } catch {
@@ -54,19 +59,21 @@ export function Update({
         )}
         {newer && (
           <p>
-            {l(
-              "MSI без цифровой подписи. Устанавливается для всех пользователей отдельно от portable. При запросе установщика закройте Nexus.",
-              "Unsigned MSI. Installs for all users separately from portable copies. Close Nexus when prompted by the installer.",
-            )}
+            {info.kind === "EXE"
+              ? l(
+                  "EXE без цифровой подписи. Установка для текущего пользователя. Закройте Nexus перед установкой.",
+                  "Unsigned EXE for your account. Close Nexus before installing.",
+                )
+              : l(
+                  "MSI без цифровой подписи. Устанавливается для всех пользователей отдельно от portable. При запросе установщика закройте Nexus.",
+                  "Unsigned MSI. Installs for all users separately from portable copies. Close Nexus when prompted by the installer.",
+                )}
           </p>
         )}
         {busy && (
           <p>
             {stage === "install"
-              ? l(
-                  "Ожидание установщика Windows…",
-                  "Waiting for Windows Installer…",
-                )
+              ? l("Открываем установщик…", "Opening setup…")
               : stage === "download"
                 ? l(
                     "Загрузка и проверка SHA-256…",
@@ -94,8 +101,8 @@ export function Update({
               onClick={() => run(stage === "ready" ? "install" : "download")}
             >
               {stage === "ready"
-                ? l("Установить MSI", "Install MSI")
-                : l("Скачать MSI", "Download MSI")}
+                ? l("Установить ", "Install ") + info.kind
+                : l("Скачать ", "Download ") + info.kind}
             </button>
           ) : (
             <p>{l("Установлена актуальная версия", "You are up to date")}</p>
