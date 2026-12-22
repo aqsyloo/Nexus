@@ -1,4 +1,5 @@
 #![windows_subsystem = "windows"]
+mod icons;
 mod library;
 mod tools;
 use serde_json::{json, Value};
@@ -200,6 +201,7 @@ fn main() {
     tauri::Builder::default()
         .manage(Mutex::new(None::<Monitor>))
         .invoke_handler(tauri::generate_handler![
+            icons::process_icon,
             snapshot,
             volume,
             files,

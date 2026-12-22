@@ -65,6 +65,8 @@ import { Wrench, PictureInPicture2, Maximize2 } from "lucide-react";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import "./style.css";
 import "./nexus.css";
+import "./themes.css";
+import { Appearance, Board, ProcessIcon } from "./Personalize";
 
 const pageLabels = [
   "Процессы",
@@ -347,6 +349,8 @@ function App() {
     }
   };
   const [widgets, configure] = saved("home-widgets", defaultWidgets);
+  const [theme, selectTheme] = saved("theme", "Aurora"),
+    [wall, background] = saved("wallpaper", "");
   const [note, write] = saved("quick-note", "");
   const [editing, edit] = state(false);
   const [naming, rename] = state(false);
@@ -390,6 +394,7 @@ function App() {
   return (
     <div
       id="shell"
+      data-theme={theme}
       className={
         (floating ? "floating " : "") +
         (small ? "mini " : "") +
@@ -486,6 +491,7 @@ function App() {
           return (
             <button
               key={i}
+              aria-current={page === i ? "page" : undefined}
               className={page === i ? "active" : ""}
               onClick={() => open(i)}
               title={name}
@@ -652,7 +658,11 @@ function App() {
                 </div>
               )}
               <section className="hero">
-                <Ridge />
+                {wall ? (
+                  <img className="ridge photo" src={wall} alt="" />
+                ) : (
+                  <Ridge />
+                )}
                 <div className="session">
                   <div className="eyebrow">
                     <Gamepad2 />
@@ -705,9 +715,9 @@ function App() {
                   </div>
                 </div>
               </section>
-              <div className="widgets">
+              <Board order={widgets} editing={editing} move={configure}>
                 {widgets.includes("Система") && (
-                  <section className="system tile">
+                  <section data-name="Система" className="system tile">
                     <button className="tilehead" onClick={() => open(0)}>
                       <Monitor />
                       {t("Система")}
@@ -752,70 +762,69 @@ function App() {
                       })}
                   </section>
                 )}
-                <div className="stack">
-                  {widgets.includes("Звук") && (
-                    <section className="tile sound">
-                      <button onClick={() => open(3)} className="tilehead">
-                        <Volume2 />
-                        {t("Громкость")}
-                        <small>{vol >= 0 ? vol + " %" : "—"}</small>
-                        <ArrowUpRight />
-                      </button>
-                      {vol >= 0 ? (
-                        <input
-                          aria-label={t("Громкость Windows")}
-                          type="range"
-                          min="0"
-                          max="100"
-                          value={vol}
-                          onChange={(e) => {
-                            const n = +e.target.value;
-                            volume(n);
-                            audio(n);
-                          }}
-                        />
-                      ) : (
-                        <button onClick={() => audio()}>
-                          {t("Проверить устройство")}
-                        </button>
-                      )}
-                    </section>
-                  )}
-                  {widgets.includes("Накопители") && (
-                    <section className="tile drives">
-                      <button className="tilehead" onClick={() => open(4)}>
-                        <HardDrive />
-                        {t("Накопители")}
-                        <ArrowUpRight />
-                      </button>
-                      {data?.drives.map((d: any) => (
-                        <div key={d.name}>
-                          <div className="disk">
-                            <b>{d.name}</b>
-                            <small>
-                              {size(d.free)} {t("свободно из")} {size(d.size)}
-                            </small>
-                          </div>
-                          <progress max={d.size || 1} value={d.size - d.free} />
-                        </div>
-                      ))}
-                    </section>
-                  )}
-                  {widgets.includes("Заметка") && (
-                    <section className="tile">
-                      <h2>
-                        <NotebookPen />
-                        {t("Заметка")}
-                      </h2>
-                      <textarea
-                        placeholder={t("Записать мысль…")}
-                        value={note}
-                        onChange={(e) => write(e.target.value)}
+
+                {widgets.includes("Звук") && (
+                  <section data-name="Звук" className="tile sound">
+                    <button onClick={() => open(3)} className="tilehead">
+                      <Volume2 />
+                      {t("Громкость")}
+                      <small>{vol >= 0 ? vol + " %" : "—"}</small>
+                      <ArrowUpRight />
+                    </button>
+                    {vol >= 0 ? (
+                      <input
+                        aria-label={t("Громкость Windows")}
+                        type="range"
+                        min="0"
+                        max="100"
+                        value={vol}
+                        onChange={(e) => {
+                          const n = +e.target.value;
+                          volume(n);
+                          audio(n);
+                        }}
                       />
-                    </section>
-                  )}
-                </div>
-              </div>
+                    ) : (
+                      <button onClick={() => audio()}>
+                        {t("Проверить устройство")}
+                      </button>
+                    )}
+                  </section>
+                )}
+                {widgets.includes("Накопители") && (
+                  <section data-name="Накопители" className="tile drives">
+                    <button className="tilehead" onClick={() => open(4)}>
+                      <HardDrive />
+                      {t("Накопители")}
+                      <ArrowUpRight />
+                    </button>
+                    {data?.drives.map((d: any) => (
+                      <div key={d.name}>
+                        <div className="disk">
+                          <b>{d.name}</b>
+                          <small>
+                            {size(d.free)} {t("свободно из")} {size(d.size)}
+                          </small>
+                        </div>
+                        <progress max={d.size || 1} value={d.size - d.free} />
+                      </div>
+                    ))}
+                  </section>
+                )}
+                {widgets.includes("Заметка") && (
+                  <section data-name="Заметка" className="tile">
+                    <h2>
+                      <NotebookPen />
+                      {t("Заметка")}
+                    </h2>
+                    <textarea
+                      placeholder={t("Записать мысль…")}
+                      value={note}
+                      onChange={(e) => write(e.target.value)}
+                    />
+                  </section>
+                )}
+              </Board>
             </div>
           )}
           {page < 2 && !data && (
@@ -887,7 +896,7 @@ function App() {
                               >
                                 <Star />
                               </button>
-                              {app ? <AppWindow /> : <Boxes />}
+                              <ProcessIcon row={r} />
                               <span>{r.name.replace(/\.exe$/i, "")}</span>
                             </div>
                             <small>{r.pid}</small>
@@ -1146,8 +1155,14 @@ function App() {
             />
           )}
           {page === 5 && (
-            <div className="inner">
-              <h2>{t("Интерфейс")}</h2>
+            <div className="inner preferences">
+              <Appearance
+                theme={theme}
+                select={selectTheme}
+                tint={tint}
+                wall={wall}
+                change={background}
+              />
               <label className="setting">
                 {t("Язык")}
                 <select
@@ -1184,9 +1199,15 @@ function App() {
                   [t("Подсказка о процессах"), tip, hint],
                 ] as const
               ).map(([label, v, fn]) => (
-                <button className="setting" key={label} onClick={() => fn(!v)}>
+                <button
+                  role="switch"
+                  aria-checked={v}
+                  className="setting"
+                  key={label}
+                  onClick={() => fn(!v)}
+                >
                   {label}
-                  <b className={v ? "on" : ""}>{v ? t("Вкл") : t("Выкл")}</b>
+                  <span className="toggle" aria-hidden="true" />
                 </button>
               ))}
               <div className="setting">
@@ -1205,7 +1226,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.4.0
+                Nexus · 0.5.0
               </h2>
               <button
                 onClick={() =>
@@ -1225,7 +1246,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.4.0</span>
+          <span>v0.5.0</span>
           {message || err || (
             <>
               {data?.host}

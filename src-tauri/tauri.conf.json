@@ -1,6 +1,6 @@
 {
   "productName": "Nexus",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "identifier": "local.nexus.desktop",
   "build": { "frontendDist": "../dist" },
   "app": {
@@ -11,7 +11,9 @@
         "height": 780,
         "minWidth": 930,
         "minHeight": 620,
-        "decorations": false
+        "decorations": false,
+        "transparent": true,
+        "windowEffects": { "effects": ["micaDark"] }
       }
     ],
     "security": {
@@ -22,7 +24,12 @@
           "permissions": [
             "core:default",
             "core:window:allow-start-dragging",
-            "core:window:allow-minimize","core:window:allow-set-size","core:window:allow-set-min-size","core:window:allow-maximize","core:window:allow-unmaximize","core:window:allow-set-position",
+            "core:window:allow-minimize",
+            "core:window:allow-set-size",
+            "core:window:allow-set-min-size",
+            "core:window:allow-maximize",
+            "core:window:allow-unmaximize",
+            "core:window:allow-set-position",
             "core:window:allow-toggle-maximize",
             "core:window:allow-close",
             "core:window:allow-set-always-on-top"

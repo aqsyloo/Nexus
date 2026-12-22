@@ -1,15 +1,43 @@
-<p align="center"><img src="docs/nexus-logo.jpg" width="100" alt="Nexus logo"></p>
+![Nexus for Windows x64 — System monitor and gaming dashboard](docs/banner.svg)
+
+<p align="center">
+  <a href="https://github.com/aqsyloo/Nexus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/aqsyloo/Nexus?style=flat-square&amp;color=72e6c1"></a>
+  <a href="https://github.com/aqsyloo/Nexus/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/aqsyloo/Nexus/total?style=flat-square&amp;color=77b7ff"></a>
+  <a href="https://github.com/aqsyloo/Nexus/actions/workflows/windows.yml"><img alt="Windows build" src="https://github.com/aqsyloo/Nexus/actions/workflows/windows.yml/badge.svg?branch=main"></a>
+  <img alt="Windows x64" src="https://img.shields.io/badge/Windows-x64-437acb?style=flat-square">
+  <img alt="Rust, Tauri and React" src="https://img.shields.io/badge/Rust-Tauri%20%2B%20React-9777e3?style=flat-square">
+</p>
+
+<p align="center">
+  <a href="https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-269675?style=for-the-badge" alt="Download Nexus for Windows x64"></a>
+  <a href="https://t.me/nexusaq"><img src="https://img.shields.io/badge/Telegram-%40nexusaq-218ec6?style=for-the-badge&amp;logo=telegram&amp;logoColor=white" alt="Follow Nexus on Telegram"></a>
+</p>
 
 # Nexus for Windows
 
-Nexus brings system monitoring, game sessions and everyday tools into one Windows desktop app. Built with Rust, Tauri and React. Switch between English and Russian in **Settings → Language** (Параметры → Язык). The selection is saved on this computer.
+Check resource usage, track time in games and control the volume without leaving your dashboard. Switch between English and Russian in **Settings → Language**. Nexus saves your choices locally.
 
-**[Download for Windows x64](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip)** · [Release history](https://github.com/aqsyloo/Nexus/releases) · [Nexus on Telegram](https://t.me/nexusaq)
+[Download the latest ZIP](https://github.com/aqsyloo/Nexus/releases/latest/download/Nexus-Windows-x64.zip) · [All releases](https://github.com/aqsyloo/Nexus/releases) · [Changelog](CHANGELOG.md)
+
+![Nexus Overview with system graphs, the game timer and storage](docs/overview.png)
+
+## Make it yours
+
+Choose **Widgets** on the Overview page to add, hide, reorder or resize cards. Drag a handle or use its arrows to move a widget. Select **Done** to return to the dashboard.
+
+In **Settings**, choose Aurora, Nebula, Ember or OLED, adjust the accent and select a local session background. The image picker accepts JPG, PNG and WebP files up to 16 MB. A dark Mica backdrop is available on supported Windows 11 systems.
+
+<details>
+<summary>Preview the Nebula theme and appearance controls</summary>
+
+![Nexus appearance settings](docs/settings.png)
+
+</details>
 
 ## Getting started
 
 1. Download the ZIP from the latest release and extract the entire folder.
-2. Keep `WebView2Loader.dll` next to `Nexus.exe` and launch the executable.
+2. Launch `Nexus.exe`. If the archive includes `WebView2Loader.dll`, keep it beside the executable.
 3. Choose widgets on the Overview page to customize your dashboard.
 
 Microsoft Edge WebView2 Runtime is required. The portable builds are unsigned. Nexus does not need administrator privileges.
@@ -17,7 +45,7 @@ Microsoft Edge WebView2 Runtime is required. The portable builds are unsigned. N
 ## Features
 
 - **System monitor.** Track CPU, memory, disk, network and GPU activity. Click a metric to inspect up to 61 samples. GPU readings depend on the driver and show the busiest engine.
-- **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Some Windows processes restrict access to their paths.
+- **Processes.** Search by name, PID or path with Ctrl+F. Click a row for details or star a process to pin it to favorites. Visible rows load application icons on demand. Some Windows processes restrict access to their paths and icons.
 - **Game library.** Discover local Steam games or add a running app by selecting its window. Steam handles game launches. Enable automatic tracking per game or start a manual timer. Tracking requires active monitoring and supports one session at a time. Totals cover the last 100 saved sessions.
 - **Compact mode.** Use the picture-in-picture button in the title bar to keep system metrics and the session timer above other windows. Exclusive full-screen games may cover the panel.
 - **Capture shortcuts.** Open Windows Snipping Tool or Xbox Game Bar from Tools. Recording and clips require a compatible Game Bar installation.
@@ -38,6 +66,10 @@ cargo build --release --locked --manifest-path src-tauri/Cargo.toml
 ```
 
 The executable is in `src-tauri/target/release`. For GNU builds, distribute the generated WebView2 loader alongside the executable.
+
+## Release workflow
+
+GitHub Actions checks the interface, runs Rust tests and packages a Windows x64 build for changes to main and pull requests. Pushing a version tag such as `v0.5.0` publishes the ZIP and SHA-256 checksum once the build succeeds. The tag must match the Cargo and Tauri versions and have an entry in [CHANGELOG.md](CHANGELOG.md).
 
 ## Updates
 

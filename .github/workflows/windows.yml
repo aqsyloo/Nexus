@@ -1,0 +1,79 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate release version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          $v = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $crate = (cargo metadata --no-deps --format-version 1 --manifest-path src-tauri/Cargo.toml | ConvertFrom-Json).packages[0].version
+          if ($v -ne $crate -or $env:GITHUB_REF_NAME -cne "v$v" -or $v -notmatch '^\d+\.\d+\.\d+$') { throw 'Version mismatch' }
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+      - run: cargo build --manifest-path src-tauri/Cargo.toml --release --locked
+      - name: Package portable app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path Nexus, output
+          Copy-Item src-tauri/target/release/nexus.exe Nexus/Nexus.exe
+          if (Test-Path src-tauri/target/release/WebView2Loader.dll) {
+            Copy-Item src-tauri/target/release/WebView2Loader.dll Nexus/
+          }
+          Copy-Item README.md,CHANGELOG.md Nexus/
+          Copy-Item docs Nexus/ -Recurse
+          Compress-Archive Nexus output/Nexus-Windows-x64.zip
+          $hash = (Get-FileHash output/Nexus-Windows-x64.zip).Hash.ToLowerInvariant()
+          "$hash  Nexus-Windows-x64.zip" | Set-Content output/SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: output/
+          if-no-files-found: error
+          retention-days: 10
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: output
+      - name: Publish tagged Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd output && sha256sum --check SHA256SUMS.txt)
+          awk -v version="${GITHUB_REF_NAME#v}" '/^## / { if (active) exit; active=($2==version); next } active' CHANGELOG.md > notes.md
+          test -s notes.md
+          printf '\n[Follow Nexus on Telegram](https://t.me/nexusaq)\n' >> notes.md
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Nexus ${GITHUB_REF_NAME#v} · Windows x64" --notes-file notes.md output/Nexus-Windows-x64.zip output/SHA256SUMS.txt
