@@ -99,6 +99,19 @@ pub async fn library() -> Vec<Value> {
             }
         }
     }
+    if let Ok(Ok(Value::Array(games))) =
+        tauri::async_runtime::spawn_blocking(|| crate::sensors::ps(include_str!("stores.ps1")))
+            .await
+    {
+        for g in games {
+            if !items
+                .iter()
+                .any(|old| old["store"] == g["store"] && old["storeId"] == g["storeId"])
+            {
+                items.push(g)
+            }
+        }
+    }
     items
 }
 #[tauri::command]
@@ -177,4 +190,41 @@ fn epic_manifest() {
     v["bIsIncompleteInstall"] = json!(false);
     v["AppName"] = json!("bad?arg");
     assert!(epic(&v.to_string()).is_none());
+}
+#[tauri::command]
+pub async fn launch_store(store: String, id: String) -> Result<(), String> {
+    let uri = match store.as_str() {
+        "GOG" => String::new(),
+        "Ubisoft" => format!("uplay://launch/{id}/0"),
+        _ => return Err("store".into()),
+    };
+    if id.is_empty()
+        || !id.bytes().all(|v| v.is_ascii_digit())
+        || !library()
+            .await
+            .iter()
+            .any(|g| g["store"] == store && g["storeId"] == id)
+    {
+        return Err("Игра не найдена. Обновите список.".into());
+    }
+    if store == "GOG" {
+        let client = ["ProgramFiles(x86)", "ProgramFiles"]
+            .iter()
+            .filter_map(std::env::var_os)
+            .map(|dir| PathBuf::from(dir).join(r"GOG Galaxy\GalaxyClient.exe"))
+            .find(|f| f.is_file())
+            .ok_or("GOG Galaxy")?;
+        return Command::new(client)
+            .arg("/command=runGame")
+            .arg(format!("/gameId={id}"))
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string());
+    }
+    let win = std::env::var_os("SystemRoot").ok_or("Не найдена папка Windows")?;
+    Command::new(PathBuf::from(win).join("explorer.exe"))
+        .arg(uri)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }

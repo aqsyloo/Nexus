@@ -19,7 +19,7 @@ strong{font-size:${tag.length > 9 ? 65 : 94}px;letter-spacing:-3px;background:li
 footer{position:absolute;bottom:73px;display:flex;align-items:center;gap:22px;color:#b5c5e1;font-weight:400}
 i{width:5px;height:5px;border-radius:50%;background:#79deff}
 </style><main><header>NEW RELEASE</header><h1>Nexus</h1><strong>${tag}</strong>
-<footer>Windows x64<i></i>${tag === "v0.7.0" ? "Gaming Center" : "Release notes"}<i></i>@nexusaq</footer><img src="data:image/png;base64,${logo}"></main>`;
+<footer>Windows x64<i></i>${tag === "v0.8.0" ? "Library & Overlay" : "Release notes"}<i></i>@nexusaq</footer><img src="data:image/png;base64,${logo}"></main>`;
 writeFileSync("card.html", page);
 execFileSync(
   process.env.CHROME || "google-chrome",

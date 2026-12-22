@@ -1,5 +1,19 @@
 # Nexus changelog
 
+## 0.8.0
+
+- Browse your games by cover, revisit recent titles and compare seven-day, 30-day and lifetime playtime. Nexus now detects local GOG and Ubisoft Connect installations.
+- Toggle the overlay with Ctrl + Shift + F10. Move it, adjust its size and opacity, and choose which readings to show, including CPU and GPU temperatures.
+- Customize the refreshed interface with a color picker, translucent panels and animated charts.
+- Set individual sensor intervals or hide Nexus in the tray to reduce background work between sessions.
+- Read release notes inside Nexus and download an MSI with SHA-256 verification when a newer version is available.
+
+**Before you start**
+
+Lifetime totals start with the saved Nexus history on this PC. Steam artwork uses Valve's CDN and can be disabled. Other games support local artwork. Selecting Eco or Live enables automatic session tracking for that game.
+
+CPU temperature needs LibreHardwareMonitor WMI. GPU temperature depends on the driver. Exclusive fullscreen may hide the overlay. MSI packages are unsigned and require administrator approval. Installing from a portable copy leaves that copy in place.
+
 ## 0.7.0
 
 - Find installed Steam and Epic Games titles in Gaming Center and launch them through their store.

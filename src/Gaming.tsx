@@ -1,51 +1,181 @@
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { langText as l } from "./Extras";
 import { locale, t } from "./locale";
 import "./gaming.css";
 
+const labels = ["CPU", "GPU", "RAM", "FPS", "CPU °C", "GPU °C"];
+const initial = { alpha: 94, scale: 100, fields: [0, 1, 2, 3] };
+type Prefs = typeof initial;
 export function useGaming(
   profile: string,
   show: boolean,
   report: (s: string) => void,
+  toggle: () => void,
+  restore: () => void,
   values: string[],
 ) {
   const [bus] = useState(() => new BroadcastChannel("nexus-hud"));
+  const [prefs, save] = useState<Prefs>(
+    () => JSON.parse(localStorage.getItem("hud-prefs") || "null") || initial,
+  );
+  const [edit, move] = useState(false),
+    [shortcut, registered] = useState(false),
+    [reset, resetPosition] = useState(0);
+  useEffect(() => {
+    invoke<boolean>("hud_shortcut")
+      .then(registered)
+      .catch(() => registered(false));
+    const on = listen("hud-toggle", toggle),
+      tray = listen("tray-restore", restore);
+    return () => {
+      on.then((f) => f());
+      tray.then((f) => f());
+      bus.close();
+    };
+  }, []);
   useEffect(() => {
     invoke("economy", { enabled: profile === "eco" }).catch((e) =>
       report(String(e)),
     );
   }, [profile]);
   const queue = React.useRef(Promise.resolve());
+  const priorReset = React.useRef(0);
   useEffect(() => {
+    if (!show) move(false);
+    const reposition = priorReset.current !== reset;
+    priorReset.current = reset;
     queue.current = queue.current
-      .then(() => invoke<void>("overlay", { show }))
+      .then(() =>
+        invoke<void>("overlay", {
+          show,
+          edit,
+          width: Math.round((85 * prefs.fields.length * prefs.scale) / 100),
+          height: Math.round((66 * prefs.scale) / 100),
+          reset: reposition,
+        }),
+      )
       .catch((e) => report(String(e)));
-  }, [show]);
+  }, [show, edit, prefs.fields.length, prefs.scale, reset]);
+  useEffect(
+    () => localStorage.setItem("hud-prefs", JSON.stringify(prefs)),
+    [prefs],
+  );
   useEffect(() => {
     if (!show) return;
-    const send = () => bus.postMessage(values);
+    const send = () => bus.postMessage({ values, prefs, edit });
     bus.onmessage = send;
     send();
     return () => {
       bus.onmessage = null;
     };
-  }, [show, ...values]);
+  }, [show, edit, prefs, ...values]);
+  return (
+    <section className="hudSetup">
+      <h2>{l("Оверлей", "Overlay")} · Ctrl + Shift + F10</h2>
+      {!shortcut && (
+        <p>
+          {l("Сочетание клавиш недоступно", "Keyboard shortcut unavailable")}
+        </p>
+      )}
+      <div className="bar">
+        <button className={show ? "on" : ""} onClick={toggle}>
+          {show ? l("Скрыть", "Hide") : l("Показать", "Show")}
+        </button>
+        <button
+          disabled={!show}
+          className={edit ? "on" : ""}
+          onClick={() => move(!edit)}
+        >
+          {edit
+            ? l("Закрепить", "Lock position")
+            : l("Переместить", "Move overlay")}
+        </button>
+        <button disabled={!show} onClick={() => resetPosition((x) => x + 1)}>
+          {l("В левый верхний угол", "Top left")}
+        </button>
+      </div>
+      {edit && (
+        <p>
+          {l(
+            "Перетащите оверлей мышью, затем закрепите его.",
+            "Drag the overlay, then lock it to pass clicks through.",
+          )}
+        </p>
+      )}
+      {(["alpha", "scale"] as const).map((key) => (
+        <label key={key} className="setting">
+          {key === "alpha"
+            ? l("Непрозрачность", "Opacity")
+            : l("Масштаб", "Scale")}{" "}
+          · {prefs[key]}%
+          <input
+            type="range"
+            min={key === "alpha" ? 30 : 75}
+            max={key === "alpha" ? 100 : 150}
+            value={prefs[key]}
+            onChange={(e) => save({ ...prefs, [key]: +e.target.value })}
+          />
+        </label>
+      ))}
+      <div className="bar">
+        {labels.map((n, i) => {
+          const enabled = prefs.fields.includes(i);
+          return (
+            <button
+              key={i}
+              aria-pressed={enabled}
+              disabled={enabled && prefs.fields.length === 1}
+              className={enabled ? "on" : ""}
+              onClick={() =>
+                save({
+                  ...prefs,
+                  fields: enabled
+                    ? prefs.fields.filter((x) => x !== i)
+                    : [...prefs.fields, i],
+                })
+              }
+            >
+              {n}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
-
 export function Hud() {
-  const [values, set] = useState<string[]>([]);
+  const [packet, set] = useState<{
+    prefs: Prefs;
+    edit: boolean;
+    values: string[];
+  }>({ prefs: initial, values: [], edit: false });
   useEffect(() => {
     const bus = new BroadcastChannel("nexus-hud");
     bus.onmessage = (e) => set(e.data);
     bus.postMessage("ready");
     return () => bus.close();
   }, []);
+  const { prefs, edit, values } = packet;
   return (
-    <div className="nexusHud">
-      {["CPU", "GPU", "RAM", "FPS"].map((k, i) => (
-        <div key={k}>
-          {k}
+    <div
+      onMouseDown={(e) => {
+        if (edit && e.button === 0) getCurrentWindow().startDragging();
+      }}
+      className="nexusHud"
+      style={{
+        zoom: prefs.scale / 100,
+        opacity: prefs.alpha / 100,
+        gridTemplateColumns: "repeat(" + prefs.fields.length + ",1fr)",
+        borderColor: edit ? "#71ffdb" : undefined,
+        cursor: edit ? "move" : "default",
+      }}
+    >
+      {prefs.fields.map((i) => (
+        <div key={i}>
+          {labels[i]}
           <b>{values[i] ?? "—"}</b>
         </div>
       ))}

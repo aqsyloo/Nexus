@@ -20,7 +20,7 @@ import { t } from "./locale";
 const icons = new Map<string, Promise<string>>();
 function icon(path: string, pid: number) {
   if (!icons.has(path)) {
-    if (icons.size >= 320) icons.delete(icons.keys().next().value!);
+    if (icons.size >= 112) icons.delete(icons.keys().next().value!);
     icons.set(
       path,
       invoke<ArrayBuffer>("process_icon", { pid })

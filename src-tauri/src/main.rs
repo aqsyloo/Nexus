@@ -107,7 +107,10 @@ struct Monitor {
     net: Networks,
     disks: Disks,
     gpu: Option<Gpu>,
-    last: Instant,
+    last: [Option<Instant>; 6],
+    rates: [f64; 3],
+    gpu_value: Option<f64>,
+    battery: Value,
 }
 impl Monitor {
     fn new() -> Self {
@@ -116,17 +119,68 @@ impl Monitor {
             net: Networks::new_with_refreshed_list(),
             disks: Disks::new_with_refreshed_list(),
             gpu: Gpu::open(),
-            last: Instant::now(),
+            last: [None; 6],
+            rates: [0.; 3],
+            gpu_value: None,
+            battery: Value::Null,
         }
     }
-    fn read(&mut self) -> Value {
-        self.sys.refresh_all();
-        self.sys.refresh_cpu_frequency();
-        self.net.refresh(true);
-        self.disks.refresh(false);
-        let dt = self.last.elapsed().as_secs_f64().max(0.01);
-        self.last = Instant::now();
+    fn read(&mut self, periods: [u32; 6], full: bool, tracking: bool) -> Value {
+        let now = Instant::now();
+        let elapsed: [f64; 6] =
+            std::array::from_fn(|i| self.last[i].map(|t| (now - t).as_secs_f64()).unwrap_or(1.));
+        let due: [bool; 6] = std::array::from_fn(|i| {
+            let collect = self.last[i].is_none() || elapsed[i] >= periods[i] as f64;
+            if collect {
+                self.last[i] = Some(now)
+            }
+            collect
+        });
+        if due[0] {
+            self.sys
+                .refresh_cpu_specifics(sysinfo::CpuRefreshKind::everything());
+        }
+        if due[1] {
+            self.sys.refresh_memory();
+        }
+        if due[2] {
+            self.disks.refresh(false);
+            self.rates[2] = self
+                .disks
+                .iter()
+                .map(|d| {
+                    let u = d.usage();
+                    (u.read_bytes + u.written_bytes) as f64
+                })
+                .sum::<f64>()
+                / elapsed[2].max(0.01);
+        }
+        if due[3] {
+            self.net.refresh(true);
+            self.rates[0] =
+                self.net.values().map(|x| x.received()).sum::<u64>() as f64 / elapsed[3].max(0.01);
+            self.rates[1] = self.net.values().map(|x| x.transmitted()).sum::<u64>() as f64
+                / elapsed[3].max(0.01);
+        }
+        if due[4] {
+            self.gpu_value = self.gpu.as_ref().and_then(Gpu::peak)
+        }
+        if due[5] {
+            self.battery = sensors::battery()
+        }
+        let process_fields =
+            sysinfo::ProcessRefreshKind::nothing().with_exe(sysinfo::UpdateKind::OnlyIfNotSet);
+        self.sys.refresh_processes_specifics(
+            sysinfo::ProcessesToUpdate::All,
+            true,
+            if full {
+                process_fields.with_cpu().with_memory()
+            } else {
+                process_fields
+            },
+        );
         let s = &self.sys;
+
         let cores = s.cpus().len().max(1);
         let mut visible = HashSet::<u32>::new();
         unsafe {
@@ -135,19 +189,26 @@ impl Monitor {
                 LPARAM(&mut visible as *mut _ as isize),
             );
         }
-        let rows:Vec<_>=s.processes().values().map(|p|{
-     let pid=p.pid().as_u32();
-     json!({"pid":pid,"app":visible.contains(&pid),"name":p.name().to_string_lossy(),"path":p.exe(),"cpu":p.cpu_usage()/cores as f32,"ram":p.memory(),"age":p.run_time()})
-   }).collect();
-        let down = self.net.values().map(|x| x.received()).sum::<u64>() as f64 / dt;
-        let up = self.net.values().map(|x| x.transmitted()).sum::<u64>() as f64 / dt;
-        let mut io = 0.;
+        let rows: Vec<_> = s
+            .processes()
+            .values()
+            .filter_map(|p| {
+                let pid = p.pid().as_u32();
+                let app = visible.contains(&pid);
+                if !full && !app {
+                    return tracking.then(|| json!({"path":p.exe()}));
+                }
+                Some(json!({
+                    "pid":pid, "app":app, "name":p.name().to_string_lossy(), "path":p.exe(),
+                    "cpu":p.cpu_usage()/cores as f32, "ram":p.memory(), "age":p.run_time()
+                }))
+            })
+            .collect();
+        let [down, up, io] = self.rates;
         let drives: Vec<_> = self
             .disks
             .iter()
             .map(|d| {
-                let u = d.usage();
-                io += (u.read_bytes + u.written_bytes) as f64 / dt;
                 json!({"name":d.mount_point(),"free":d.available_space(),"size":d.total_space()})
             })
             .collect();
@@ -156,13 +217,20 @@ impl Monitor {
             .iter()
             .map(|c| json!([c.cpu_usage(), c.frequency()]))
             .collect();
-        json!({"logical":logical,"battery":sensors::battery(),"rows":rows,"cores":cores,"brand":s.cpus().first().map(|c|c.brand()),"os":System::long_os_version(),"host":System::host_name(),"uptime":System::uptime(),"total":s.total_memory(),"drives":drives,"down":down,"up":up,"metrics":[s.global_cpu_usage(),s.used_memory(),io,down+up,self.gpu.as_ref().and_then(Gpu::peak)]})
+        json!({"logical":logical,"count":s.processes().len(),"battery":self.battery,"rows":rows,"cores":cores,"brand":s.cpus().first().map(|c|c.brand()),"os":System::long_os_version(),"host":System::host_name(),"uptime":System::uptime(),"total":s.total_memory(),"drives":drives,"down":down,"up":up,"metrics":[s.global_cpu_usage(),s.used_memory(),io,down+up,self.gpu_value]})
     }
 }
 #[tauri::command]
-async fn snapshot(state: tauri::State<'_, Mutex<Option<Monitor>>>) -> Result<Value, String> {
+async fn snapshot(
+    periods: [u32; 6],
+    full: bool,
+    tracking: bool,
+    state: tauri::State<'_, Mutex<Option<Monitor>>>,
+) -> Result<Value, String> {
     let mut guard = state.lock().map_err(|_| "Ошибка мониторинга")?;
-    Ok(guard.get_or_insert_with(Monitor::new).read())
+    Ok(guard
+        .get_or_insert_with(Monitor::new)
+        .read(periods, full, tracking))
 }
 #[tauri::command]
 fn volume(level: Option<u8>) -> Result<f32, String> {
@@ -228,6 +296,9 @@ fn main() {
             library::library,
             library::launch_epic,
             gaming::overlay,
+            gaming::hud_shortcut,
+            library::launch_store,
+            sensors::update_msi,
             gaming::economy,
             telegram,
             tools::tray_language,
@@ -258,7 +329,9 @@ fn main() {
                 .on_menu_event(|app, event| match event.id.as_ref() {
                     "open" => {
                         if let Some(w) = app.get_webview_window("main") {
+                            use tauri::Emitter;
                             let _ = w.show();
+                            let _ = w.emit("tray-restore", ());
                             let _ = w.unminimize();
                             let _ = w.set_focus();
                         }
@@ -279,8 +352,15 @@ fn main() {
 fn live_snapshot() {
     let mut m = Monitor::new();
     std::thread::sleep(std::time::Duration::from_secs(1));
-    let v = m.read();
+    let v = m.read([1; 6], true, true);
     assert!(v["total"].as_u64().unwrap() > 0);
     assert!(!v["rows"].as_array().unwrap().is_empty());
+    let light = m.read([60; 6], false, false);
+    assert_eq!(light["metrics"], v["metrics"]);
+    assert!(light["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|r| r["app"] == true));
     println!("{}", v["metrics"]);
 }

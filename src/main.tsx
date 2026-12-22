@@ -68,6 +68,8 @@ import { useTelemetry, Performance, GamingStats } from "./Telemetry";
 import "./style.css";
 import "./nexus.css";
 import "./themes.css";
+import "./studio.css";
+import { ArrowDownToLine } from "lucide-react";
 import "./telemetry.css";
 import { Appearance, Board, ProcessIcon } from "./Personalize";
 
@@ -230,7 +232,32 @@ function App() {
   );
   const [hud, showHud] = state(false);
   const profile = start && gameKey ? profiles[gameKey] : "";
-  const interval = profile === "eco" ? 5 : profile === "live" ? 1 : delay;
+  const [tray, inTray] = state(false),
+    [ecoTray, ecoMode] = saved("eco-tray", true);
+  const [periods, setPeriods] = saved<number[]>(
+    "sample-periods",
+    [0, 0, 0, 0, 0, 0, 10],
+  );
+  const quiet = tray && ecoTray && !start && !hud;
+  const [intro, splash] = state(true);
+  effect(() => {
+    let id = setTimeout(() => splash(false), 1300);
+    return () => clearTimeout(id);
+  }, []);
+  const base = quiet
+    ? 10
+    : profile === "eco"
+      ? 5
+      : profile === "live"
+        ? 1
+        : delay;
+  const times = periods
+    .slice(0, 6)
+    .map((n) =>
+      quiet ? Math.max(n, 10) : profile === "eco" ? Math.max(5, n) : n || base,
+    );
+  const interval = Math.min(base, ...times);
+  const full = page === 0 || page === 2;
   const open = (p: number) => {
     go(p);
     search("");
@@ -242,7 +269,11 @@ function App() {
       timer: number;
     async function read() {
       try {
-        const d = await invoke<any>("snapshot");
+        const d = await invoke<any>("snapshot", {
+          periods: times,
+          full,
+          tracking: (localStorage.getItem("track-games") || "[]") !== "[]",
+        });
         if (done) return;
         set(d);
         error("");
@@ -257,7 +288,7 @@ function App() {
       done = true;
       clearTimeout(timer);
     };
-  }, [interval, paused]);
+  }, [interval, paused, full, times.join(",")]);
   effect(() => {
     let t = setInterval(() => tick(Date.now()), start ? 1000 : 30000);
     return () => clearInterval(t);
@@ -304,6 +335,7 @@ function App() {
       : (data?.rows ?? [])
           .filter(
             (r: any) =>
+              r.name &&
               match(r.name + " " + r.pid + " " + (r.path || "")) &&
               (!only || fav.includes(r.name)),
           )
@@ -343,16 +375,33 @@ function App() {
     />
   );
 
-  const telemetry = useTelemetry(data, page, paused, start);
+  const telemetry = useTelemetry(
+    data,
+    page,
+    paused,
+    start,
+    hud,
+    periods[6] || 10,
+  );
   const pct = (n: number) => (paused || n == null ? "—" : Math.round(n) + "%");
-  useGaming(profile, hud, notify, [
-    pct(data?.metrics[0]),
-    pct(data?.metrics[4]),
-    data?.total ? pct((100 * data.metrics[1]) / data.total) : "—",
-    telemetry.frame.running && telemetry.frame.fps != null
-      ? String(Math.round(telemetry.frame.fps))
-      : "—",
-  ]);
+  const hudPanel = useGaming(
+    quiet ? "eco" : profile,
+    hud,
+    notify,
+    () => showHud((on) => !on),
+    () => inTray(false),
+    [
+      pct(data?.metrics[0]),
+      pct(data?.metrics[4]),
+      data?.total ? pct((100 * data.metrics[1]) / data.total) : "—",
+      telemetry.frame.running && telemetry.frame.fps != null
+        ? String(Math.round(telemetry.frame.fps))
+        : "—",
+      ...["cpu", "gpu"].map((k) =>
+        telemetry.heat[k] == null ? "—" : Math.round(telemetry.heat[k]) + "°",
+      ),
+    ],
+  );
   const session = () => {
     if (start) {
       const latest = [
@@ -429,6 +478,13 @@ function App() {
       }
       style={{ "--accent": accent } as React.CSSProperties}
     >
+      {intro && motion && (
+        <div className="nexusIntro">
+          <img src={logo} alt="" />
+          <b>Nexus</b>
+        </div>
+      )}
+      {telemetry.modal}
       {floating && (
         <div className="floatBox">
           <div className="bar" data-tauri-drag-region>
@@ -452,7 +508,9 @@ function App() {
               [0, 4, 1].map((i) => (
                 <div key={i}>
                   <small>{names[i]}</small>
-                  <b>{metric(data.metrics[i], i)}</b>
+                  <b key={metric(data.metrics[i], i)} className="roll">
+                    {metric(data.metrics[i], i)}
+                  </b>
                   {chart(i)}
                 </div>
               ))}
@@ -498,6 +556,16 @@ function App() {
               w()
                 .setAlwaysOnTop(!pinned)
                 .then(() => pin(!pinned))
+            }
+          />
+          <Btn
+            i={ArrowDownToLine}
+            title={l("Свернуть в трей", "Hide in tray")}
+            click={() =>
+              w()
+                .hide()
+                .then(() => inTray(true))
+                .catch((e) => notify(String(e)))
             }
           />
           <Btn i={Minus} title={t("Свернуть")} click={() => w().minimize()} />
@@ -767,7 +835,7 @@ function App() {
                       <Monitor />
                       {t("Система")}
                       <small>
-                        {t("Процессы ·")} {data?.rows.length ?? "…"}
+                        {t("Процессы ·")} {data?.count ?? "…"}
                       </small>
                       <ArrowUpRight />
                     </button>
@@ -1218,6 +1286,13 @@ function App() {
               <div className="setting">
                 {t("Акцентный цвет")}
                 <div>
+                  <input
+                    className="customAccent"
+                    type="color"
+                    aria-label={l("Свой цвет", "Custom accent")}
+                    value={accent}
+                    onChange={(e) => tint(e.target.value)}
+                  />
                   {["#72e6c1", "#ddaaff", ...colors].map((c) => (
                     <button
                       key={c}
@@ -1232,6 +1307,7 @@ function App() {
               </div>
               {(
                 [
+                  [l("Экономия в трее", "Eco mode in tray"), ecoTray, ecoMode],
                   [t("Анимации"), motion, animate],
                   [t("Компактные строки"), dense, compact],
                   [t("Подсказка о процессах"), tip, hint],
@@ -1258,6 +1334,38 @@ function App() {
                   ))}
                 </select>
               </div>
+              <details className="sampling">
+                <summary>{l("Интервалы датчиков", "Sensor intervals")}</summary>
+                {[
+                  ...names,
+                  l("Батарея", "Battery"),
+                  l("Температуры", "Temperatures"),
+                ].map((name, i) => (
+                  <label className="setting" key={i}>
+                    {name}
+                    <select
+                      value={periods[i]}
+                      onChange={(e) =>
+                        setPeriods(
+                          periods.map((v, j) =>
+                            j === i ? +e.target.value : v,
+                          ),
+                        )
+                      }
+                    >
+                      {(i === 6
+                        ? [5, 10, 20, 30, 60]
+                        : [0, 1, 2, 5, 10, 30, 60]
+                      ).map((n) => (
+                        <option key={n} value={n}>
+                          {n ? n + " " + t("с") : l("Общий", "Default")}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+              </details>
+              {hudPanel}
               {telemetry.options}
             </div>
           )}
@@ -1265,7 +1373,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.7.0
+                Nexus · 0.8.0
               </h2>
               <button
                 onClick={() =>
@@ -1285,7 +1393,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v0.7.0</span>
+          <span>v0.8.0</span>
           {message || err || (
             <>
               {data?.host}

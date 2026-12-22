@@ -9,7 +9,7 @@ fn system(name: &str) -> Result<Command, String> {
     c.creation_flags(0x08000000);
     Ok(c)
 }
-fn ps(script: &str) -> Result<Value, String> {
+pub(crate) fn ps(script: &str) -> Result<Value, String> {
     let out = system(r"WindowsPowerShell\v1.0\powershell.exe")?
         .args([
             "-NoLogo",
@@ -145,4 +145,30 @@ pub fn battery() -> Value {
         return Value::Null;
     }
     json!({"level":p.level,"ac":p.ac==1,"seconds":(p.time!=u32::MAX).then_some(p.time)})
+}
+#[tauri::command]
+pub async fn update_msi(action: String, version: String) -> Result<Value, String> {
+    if !matches!(action.as_str(), "notes" | "download" | "install") {
+        return Err("action".into());
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = system(r"WindowsPowerShell\v1.0\powershell.exe")?
+            .env("NEXUS_ACTION", action)
+            .env("NEXUS_EXPECTED", version)
+            .env("NEXUS_CURRENT", env!("CARGO_PKG_VERSION"))
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                include_str!("updates.ps1"),
+            ])
+            .output()
+            .map_err(|_| "network")?;
+        if !out.status.success() {
+            return Err("update".to_owned());
+        }
+        serde_json::from_slice(&out.stdout).map_err(|_| "update".to_owned())
+    })
+    .await
+    .map_err(|_| "update")?
 }

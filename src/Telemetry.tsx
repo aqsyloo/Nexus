@@ -1,3 +1,4 @@
+import { Update } from "./Update";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -67,6 +68,8 @@ export function useTelemetry(
   page: number,
   paused: boolean,
   start: number,
+  hud: boolean,
+  heatDelay: number,
 ) {
   const [rows, record] = useState<Sample[]>([]),
     [hardware, hw] = useState<any>({}),
@@ -80,7 +83,8 @@ export function useTelemetry(
   const totals = useRef({ start, points: 0, cpu: 0, gpu: 0, gpus: 0, peak: 0 });
   const source = useRef(0);
   const lastScan = useRef(0);
-  const active = !paused && (page === 1 || !!start);
+  const active = !paused && (page === 1 || !!start || hud);
+  const [modal, dialog] = useState(false);
   useEffect(() => {
     if (page !== 1 || paused) return;
     let alive = true;
@@ -112,7 +116,7 @@ export function useTelemetry(
       const v = await invoke("thermal", { lhm }).catch(() => ({}));
       if (alive) {
         setHeat(v);
-        id = window.setTimeout(sensor, 10000);
+        id = window.setTimeout(sensor, heatDelay * 1000);
       }
     }
     sensor();
@@ -120,7 +124,7 @@ export function useTelemetry(
       alive = false;
       clearTimeout(id);
     };
-  }, [active, lhm]);
+  }, [active, lhm, heatDelay]);
   useEffect(() => {
     if (!frame.running && (page !== 2 || frame.status === "imported")) return;
     let alive = true;
@@ -195,7 +199,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "0.7.0";
+  const current = "0.8.0";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),
@@ -221,6 +225,9 @@ export function useTelemetry(
         <button disabled={checking} onClick={checkNow}>
           <RefreshCw />
           {l("Проверить", "Check now")}
+        </button>
+        <button onClick={() => dialog(true)}>
+          {l("Что нового", "Release notes")}
         </button>
         <button onClick={() => invoke("release_page")}>
           <ArrowUpRight />
@@ -250,7 +257,7 @@ export function useTelemetry(
         </span>
       )}
       {newer && (
-        <button className="on" onClick={() => invoke("release_page")}>
+        <button className="on" onClick={() => dialog(true)}>
           <Download />v{release}
         </button>
       )}
@@ -315,6 +322,9 @@ export function useTelemetry(
     lhm,
     options,
     flags,
+    modal: modal ? (
+      <Update current={current} close={() => dialog(false)} />
+    ) : null,
     track,
     importCsv,
     finish,

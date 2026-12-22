@@ -1,0 +1,259 @@
+#shell:not([data-theme="OLED"]) {
+  background:
+    radial-gradient(
+      ellipse at 86% 0%,
+      color-mix(in srgb, var(--accent) 11%, transparent),
+      transparent 57%
+    ),
+    radial-gradient(ellipse at 32% 100%, #735ede22, transparent 65%),
+    color-mix(in srgb, var(--base) 87%, transparent);
+}
+#shell:not([data-theme="OLED"])
+  :is(.tile, article:not(.dashboard), .cards button) {
+  background:
+    linear-gradient(125deg, #ffffff06, transparent),
+    color-mix(in srgb, var(--panel) 76%, transparent);
+  backdrop-filter: blur(20px);
+}
+#shell:not([data-theme="OLED"]) nav {
+  background: color-mix(in srgb, var(--rail) 74%, transparent);
+  backdrop-filter: blur(14px);
+}
+.nexusIntro,
+.updateShade {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  z-index: 90;
+  background: #090e1add;
+  backdrop-filter: blur(19px);
+}
+.nexusIntro {
+  pointer-events: none;
+  flex-direction: column;
+  gap: 12px;
+  animation: vanish 1.15s both;
+  background: radial-gradient(ellipse at center, #1d2c50, #090f20 61%);
+}
+.nexusIntro img {
+  width: 100px;
+  animation: unfold 0.82s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  filter: drop-shadow(0 5px 25px #5feaff42);
+}
+.nexusIntro b {
+  font-size: 23px;
+  letter-spacing: 7px;
+  text-transform: uppercase;
+}
+@keyframes vanish {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes unfold {
+  from {
+    transform: rotate(-30deg) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #shell:not(.still) article > :is(.inner, .home, .table),
+  #shell:not(.still) .gameDetails {
+    animation: appear 0.24s ease-out;
+  }
+  #shell:not(.still) .graph path {
+    transition: d 0.45s ease-out;
+  }
+  #shell:not(.still) .roll {
+    animation: appear 0.23s ease;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0.3;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nexusIntro {
+    display: none;
+  }
+}
+.inner input.customAccent {
+  width: 36px;
+  height: 29px;
+  padding: 1px;
+  vertical-align: middle;
+  border: 0;
+  cursor: pointer;
+}
+.hudSetup .setting input[type="range"] {
+  accent-color: var(--accent);
+  height: auto;
+  width: 200px;
+}
+.hudSetup .bar,
+.preferences .update,
+.gameRow,
+.shelfBar {
+  flex-wrap: wrap;
+}
+.hudSetup,
+.sampling,
+.manageGames {
+  margin: 13px 0;
+}
+summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 8px;
+}
+.manageGames[open] {
+  padding: 6px 12px;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+.releasePanel {
+  padding: 24px;
+  max-width: 620px;
+  width: 78%;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: 0 12px 54px #0005;
+}
+.releasePanel h2 {
+  margin: 0 auto 0 0;
+}
+.changes {
+  max-height: 47vh;
+  overflow: auto;
+  line-height: 1.55;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 16px;
+  margin: 17px 0;
+}
+.shelfItem {
+  padding: 0 0 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 6px;
+  text-align: left;
+  overflow: hidden;
+  height: auto;
+  min-width: 0;
+  border-radius: 16px;
+  transition:
+    transform 0.22s,
+    border-color 0.22s;
+}
+.shelfItem:is(:focus-visible, :hover) {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+}
+.shelfItem :is(b, small) {
+  padding: 0 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gameArt {
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 460/215;
+  width: 100%;
+  margin-bottom: 6px;
+  background:
+    repeating-linear-gradient(123deg, transparent 0 19px, #ffffff0a 19px 20px),
+    radial-gradient(
+      ellipse at 86% 0%,
+      hsl(var(--h) 74% 60%/0.68),
+      transparent 68%
+    ),
+    linear-gradient(120deg, hsl(calc(var(--h) + 52) 58% 34%), #101732);
+}
+.gameArt strong {
+  font-size: 42px;
+  letter-spacing: -2px;
+  text-shadow: 0 3px 22px #0005;
+}
+.gameArt svg {
+  position: absolute;
+  width: 68% !important;
+  height: 145% !important;
+  transform: rotate(-20deg);
+  left: -10%;
+  opacity: 0.11;
+}
+.gameArt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gameFocus {
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  gap: 20px;
+  align-items: center;
+  margin-top: 12px;
+}
+.gameFocus .gameArt {
+  border-radius: 16px;
+}
+.gameDetails {
+  margin-top: 15px;
+}
+.gameDetails .bar b {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pickCover {
+  cursor: pointer;
+  color: var(--accent);
+  margin-left: auto;
+}
+.playTotals {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  color: var(--muted);
+}
+.playTotals b {
+  color: white;
+  display: block;
+  margin-top: 6px;
+  font-size: clamp(15px, 1.55vw, 24px);
+}
+.shelfBar button:last-child {
+  margin-left: auto;
+}
+.games .gameRow > div {
+  min-width: 120px;
+}

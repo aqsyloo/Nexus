@@ -1,3 +1,4 @@
+import { playtime, summary, Cover, TotalsPanel, thumbnail } from "./Shelf";
 import { Week } from "./Gaming";
 import { langText as l } from "./Extras";
 import { t } from "./locale";
@@ -17,6 +18,8 @@ type Game = {
   path: string;
   id?: number;
   epic?: string;
+  store?: string;
+  storeId?: string;
   size?: number;
 };
 type Row = { path: string; name: string; app: boolean };
@@ -47,7 +50,13 @@ function local<T>(key: string, initial: T) {
 }
 const normalize = (p: string) => p.replaceAll("/", "\\").toLowerCase();
 const keyOf = (g: Game) =>
-  g.id ? "steam:" + g.id : g.epic ? "epic:" + g.epic : normalize(g.path);
+  g.store
+    ? g.store + ":" + g.storeId
+    : g.id
+      ? "steam:" + g.id
+      : g.epic
+        ? "epic:" + g.epic
+        : normalize(g.path);
 export function Games({
   profiles,
   configure,
@@ -90,7 +99,7 @@ export function Games({
       a.name.localeCompare(b.name),
   );
   const active = (g: Game) =>
-    g.id || g.epic
+    g.id || g.epic || g.store
       ? [...paths].some((p) => p.startsWith(normalize(g.path) + "\\"))
       : paths.has(normalize(g.path));
   const [ignored, ignore] = useState<string[]>([]);
@@ -117,6 +126,21 @@ export function Games({
       begin(next.name, keyOf(next));
     }
   }, [rows, start, loading, track, paused]);
+  const [chosen, pick] = useState(""),
+    [recent, sortRecent] = useState(false);
+  const [covers, enable] = local("steam-covers", true),
+    [art, artwork] = local<Record<string, string>>("custom-covers", {});
+  const [db, update] = useState<ReturnType<typeof playtime>>({});
+  useEffect(() => update(playtime(sessions)), [sessions]);
+  const [launches, stamp] = local<Record<string, number>>("game-launches", {});
+  useEffect(() => {
+    if (start) {
+      const item = games.find((g) => g.name === game);
+      if (item) stamp((old) => ({ ...old, [keyOf(item)]: start }));
+    }
+  }, [start, loading]);
+  const source = (g: Game) =>
+    g.store || (g.id ? "Steam" : g.epic ? "Epic Games" : "Windows");
   if (!visible) return null;
   const options = Array.from(
     new Map(
@@ -133,14 +157,23 @@ export function Games({
   const filtered = games.filter((g) =>
     g.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const last = (g: Game) =>
+    Math.max(launches[keyOf(g)] || 0, summary(db, keyOf(g), g.name).last);
+  const shown = recent
+    ? filtered.filter((g) => last(g)).sort((a, b) => last(b) - last(a))
+    : filtered;
+  const selected = filtered.find((g) => keyOf(g) === chosen);
   return (
     <div className="inner games">
-      <Week sessions={sessions} now={now} />
+      {!selected && <Week sessions={sessions} now={now} />}
       <div className="bar">
         <input
           placeholder={t("Поиск по библиотеке")}
           value={query}
-          onChange={(e) => search(e.target.value)}
+          onChange={(e) => {
+            pick("");
+            search(e.target.value);
+          }}
         />
         <button onClick={refresh}>
           <RefreshCw />
@@ -151,47 +184,51 @@ export function Games({
           {t("История")}
         </button>
       </div>
-      <h2>{t("Добавить из запущенных приложений")}</h2>
-      <div className="bar">
-        <select value={choice} onChange={(e) => choose(e.target.value)}>
-          <option value="">{t("Выберите окно игры")}</option>
-          {options.map(([path, name]) => (
-            <option key={path} value={path}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <button
-          disabled={!choice || !options.some(([p]) => p === choice)}
-          onClick={() => {
-            save([
-              ...manual,
-              {
-                name: options
-                  .find(([path]) => path === choice)![1]
-                  .replace(/\.exe$/i, ""),
-                path: choice,
-              },
-            ]);
-            choose("");
-            search("");
-          }}
-        >
-          <Plus />
-          {t("Добавить")}
-        </button>
-      </div>
-      <p>
-        {t(
-          "Автоучёт запускает таймер, пока процесс игры открыт и мониторинг активен. Одновременно учитывается одна сессия.",
-        )}
-      </p>
-      <p>
-        {l(
-          "Профиль действует во время сессии из библиотеки. Эко снижает приоритет Nexus и обновляет данные раз в 5 с. Точный режим обновляет их каждую секунду.",
-          "Profiles apply during library sessions. Eco lowers the priority of Nexus and samples every 5 s. Live samples every second.",
-        )}
-      </p>
+      <details className="manageGames">
+        <summary>{t("Добавить из запущенных приложений")}</summary>
+        <div className="bar">
+          <select value={choice} onChange={(e) => choose(e.target.value)}>
+            <option value="">{t("Выберите окно игры")}</option>
+            {options.map(([path, name]) => (
+              <option key={path} value={path}>
+                {name}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={!choice || !options.some(([p]) => p === choice)}
+            onClick={() => {
+              save([
+                ...manual,
+                {
+                  name: options
+                    .find(([path]) => path === choice)![1]
+                    .replace(/\.exe$/i, ""),
+                  path: choice,
+                },
+              ]);
+              choose("");
+              search("");
+              pick("");
+              sortRecent(false);
+            }}
+          >
+            <Plus />
+            {t("Добавить")}
+          </button>
+        </div>
+        <p>
+          {t(
+            "Автоучёт запускает таймер, пока процесс игры открыт и мониторинг активен. Одновременно учитывается одна сессия.",
+          )}
+        </p>
+        <p>
+          {l(
+            "Профиль действует во время сессии из библиотеки. Эко снижает приоритет Nexus и обновляет данные раз в 5 с. Точный режим обновляет их каждую секунду.",
+            "Profiles apply during library sessions. Eco lowers the priority of Nexus and samples every 5 s. Live samples every second.",
+          )}
+        </p>
+      </details>
       {start > 0 && (
         <button className="on" onClick={open}>
           {t("Сессия ·")} {game || t("Игра")}
@@ -215,19 +252,133 @@ export function Games({
           </p>
         </div>
       )}
-      {filtered.map((g) => {
+      <div className="bar shelfBar">
+        <button
+          className={!recent ? "on" : ""}
+          onClick={() => {
+            sortRecent(false);
+            pick("");
+          }}
+        >
+          {l("Все игры", "All games")} · {filtered.length}
+        </button>
+        <button
+          className={recent ? "on" : ""}
+          onClick={() => {
+            sortRecent(true);
+            pick("");
+          }}
+        >
+          {l("Недавние", "Recent")}
+        </button>
+        <button
+          aria-pressed={covers}
+          className={covers ? "on" : ""}
+          onClick={() => enable(!covers)}
+        >
+          {l("Обложки Steam", "Steam covers")} · {covers ? t("вкл") : t("выкл")}
+        </button>
+      </div>
+      {!selected && (
+        <div className="shelf">
+          {shown.map((g) => {
+            const k = keyOf(g),
+              stats = summary(db, k, g.name);
+            return (
+              <button key={k} className="shelfItem" onClick={() => pick(k)}>
+                <Cover
+                  id={g.id}
+                  name={g.name}
+                  enabled={covers}
+                  image={art[k]}
+                />
+                <b>
+                  {stars.includes(k) ? "★ " : ""}
+                  {g.name}
+                </b>
+                <small>
+                  {source(g)} · {stats.sum()}
+                  {active(g) ? t(" · запущена") : ""}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {recent && !shown.length && !selected && (
+        <p>{l("Нет недавних игр", "No recent games")}</p>
+      )}
+      {selected && (
+        <div className="gameDetails">
+          <div className="bar">
+            <button onClick={() => pick("")}>
+              ← {l("К играм", "Back to games")}
+            </button>
+            <b>{selected.name}</b>
+            <label className="pickCover">
+              {l("Выбрать обложку", "Choose cover")}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const next = {
+                      ...art,
+                      [keyOf(selected)]: await thumbnail(file),
+                    };
+                    localStorage.setItem("custom-covers", JSON.stringify(next));
+                    artwork(next);
+                  } catch {
+                    info(
+                      l("Ошибка сохранения обложки", "Could not save artwork"),
+                    );
+                  }
+                }}
+              />
+            </label>
+            {art[keyOf(selected)] && (
+              <button
+                onClick={() => {
+                  const next = { ...art };
+                  delete next[keyOf(selected)];
+                  artwork(next);
+                }}
+              >
+                {l("Сбросить", "Reset")}
+              </button>
+            )}
+          </div>
+          <div className="gameFocus">
+            <Cover
+              name={selected.name}
+              id={selected.id}
+              enabled={covers}
+              image={art[keyOf(selected)]}
+            />
+            <div>
+              <TotalsPanel
+                stats={summary(db, keyOf(selected), selected.name)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+      {selected && (
+        <p>
+          {l(
+            "При выборе «Эко» или «Точный» включается автоучёт. Его можно отключить отдельно.",
+            "Choosing Eco or Live turns on auto tracking. You can turn it off independently.",
+          )}
+        </p>
+      )}
+      {(selected ? [selected] : []).map((g) => {
         const k = keyOf(g),
           on = active(g),
           fav = stars.includes(k),
           auto = track.includes(k);
-        const seconds = sessions
-          .filter((s) => s.key === k || (!s.key && s.game === g.name))
-          .reduce(
-            (acc, s) =>
-              acc +
-              s.duration.split(":").reduce((v, n) => 60 * v + Number(n), 0),
-            0,
-          );
         return (
           <section className="gameRow" key={k}>
             <button
@@ -242,9 +393,7 @@ export function Games({
             <div title={g.path}>
               <b>{g.name}</b>
               <small>
-                {g.id ? "Steam" : g.epic ? "Epic Games" : "Windows"} ·{" "}
-                {Math.floor(seconds / 3600)} {t("ч")}{" "}
-                {Math.floor(seconds / 60) % 60} {t("мин")}{" "}
+                {source(g)} · {summary(db, k, g.name).sum()}{" "}
                 {g.size ? " · " + (g.size / 2 ** 30).toFixed(1) + t(" ГБ") : ""}
                 {on ? t(" · запущена") : ""}
               </small>
@@ -252,7 +401,10 @@ export function Games({
             <select
               aria-label={l("Профиль", "Profile") + " · " + g.name}
               value={profiles[k] || "default"}
-              onChange={(e) => configure({ ...profiles, [k]: e.target.value })}
+              onChange={(e) => {
+                configure({ ...profiles, [k]: e.target.value });
+                if (e.target.value !== "default" && !auto) watch([...track, k]);
+              }}
             >
               <option value="default">{l("Обычный", "Default")}</option>
               <option value="eco">{l("Эко", "Eco")}</option>
@@ -267,21 +419,26 @@ export function Games({
             >
               {t("Автоучёт")} {auto ? t("вкл") : t("выкл")}
             </button>
-            {(g.id || g.epic) && !on ? (
+            {(g.id || g.epic || g.store) && !on ? (
               <button
                 onClick={() =>
-                  (g.epic
-                    ? invoke("launch_epic", { appId: g.epic })
-                    : invoke("launch_steam", { id: g.id })
+                  (g.store
+                    ? invoke("launch_store", { store: g.store, id: g.storeId })
+                    : g.epic
+                      ? invoke("launch_epic", { appId: g.epic })
+                      : invoke("launch_steam", { id: g.id })
                   )
+                    .then(() => stamp((old) => ({ ...old, [k]: Date.now() })))
                     .then(() =>
                       info(
-                        g.epic
-                          ? l(
-                              "Запрос отправлен в Epic Games",
-                              "Requested launch via Epic Games",
-                            )
-                          : t("Команда отправлена в Steam"),
+                        g.store
+                          ? l("Запрос отправлен", "Launch requested")
+                          : g.epic
+                            ? l(
+                                "Запрос отправлен в Epic Games",
+                                "Requested launch via Epic Games",
+                              )
+                            : t("Команда отправлена в Steam"),
                       ),
                     )
                     .catch((e) => info(t(String(e))))
@@ -301,7 +458,7 @@ export function Games({
                 {t("Таймер")}
               </button>
             )}
-            {!g.id && !g.epic && (
+            {!g.id && !g.epic && !g.store && (
               <button
                 title={t("Убрать из библиотеки")}
                 onClick={() => {

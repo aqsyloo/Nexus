@@ -43,11 +43,15 @@ Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and a
 
 ## Gaming Center
 
-1. Open Gaming Center to scan local Steam and Epic Games manifests. Use **Rescan games** after installing a title. Other games can be added from running windows.
-2. Pick a profile for a game. **Default** follows your refresh settings. **Eco** lowers the priority of the Nexus process and samples every five seconds. **Live** samples every second. These settings affect Nexus only.
-3. Enable **Auto tracking** before launching the game or use **Timer** in its library row. The profile ends with the session. Automatic tracking requires active monitoring and supports one session at a time.
-4. Open the seven-day chart from Overview to filter by game title. Playtime comes from the last 100 completed Nexus sessions. The chart splits sessions crossing midnight by local date.
-5. Toggle **Overlay** from Overview, Gaming Center or Game session. The click-through window shows CPU, GPU and RAM. Start live PresentMon capture in Game session for FPS. Exclusive fullscreen may cover the overlay.
+1. Nexus reads Steam and Epic Games manifests and checks Windows registry entries for installed GOG and Ubisoft Connect titles. Use **Rescan games** after installing a title. Launching requires the store client. GOG Galaxy must be in its standard Program Files location. You can also add a running app.
+2. Select a cover to view a game. Steam covers load from Valve's CDN using app IDs. Disable **Steam covers** to stop new requests. Choose a local PNG, JPEG or WebP under 10 MB to replace any cover. Thumbnails stay on this PC.
+3. **Default** follows your refresh settings. **Eco** lowers Nexus priority and uses at least five seconds between samples. **Live** defaults to one second. Choosing Eco or Live enables automatic tracking, which you can switch off independently. Tracking requires active monitoring and supports one session at a time.
+4. **Recent** shows launches requested through Nexus and tracked play. Each game shows seven-day, 30-day and lifetime totals. These start with the local session history available when you upgrade. The Overview chart and backup files use the latest 100 sessions. Lifetime counters are local and separate from backups.
+5. Press **Ctrl + Shift + F10** or select **Overlay**. In Settings, show the overlay, choose **Move overlay**, drag it, then choose **Lock position** to pass clicks through. Set scale, opacity and metrics here. Live FPS requires PresentMon capture. Exclusive fullscreen may cover the overlay.
+
+## Background monitoring
+
+Use the down-arrow button in the title bar to hide Nexus. Right-click its tray icon and choose **Open Nexus** to return. Eco mode in the tray lowers Nexus priority and slows sampling to at most once every ten seconds when no session or overlay is active. Set individual intervals in **Settings → Sensor intervals**. Readings are updated on the first sampling tick after each interval.
 
 ## Features
 
@@ -65,7 +69,7 @@ Choose a Windows x64 package. Both require Microsoft Edge WebView2 Runtime and a
 
 Select a metric to inspect the available samples for the last 1, 5, 15 or 30 minutes. Move the pointer across the chart for timestamps and values. **CSV** saves the selected interval in Downloads. The first column is Unix time in milliseconds. Blank fields mean the sensor was unavailable. History is kept in memory while Nexus runs.
 
-- **Sensors.** Windows provides processor frequencies, memory configuration, disk health and battery information where available. Temperatures refresh every 10 seconds during monitoring or a game session. NVIDIA telemetry uses nvidia-smi on adapter 0. The GPU usage graph shows the busiest engine across all adapters. For CPU temperature and package power, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) separately and enable its WMI option in Nexus. Sensor names and support vary. No driver is installed by Nexus.
+- **Sensors.** Windows provides processor frequencies, memory configuration, disk health and battery information where available. Temperatures default to a 10-second interval on the Performance page, during a session or while the overlay is visible. NVIDIA telemetry uses nvidia-smi on adapter 0. The GPU usage graph shows the busiest engine across all adapters. For CPU temperature and package power, run [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) separately and enable its WMI option in Nexus. Sensor names and support vary. No driver is installed by Nexus.
 - **Network.** Test ping sends ten ICMP probes to 1.1.1.1 only when requested. A missing reply can also indicate ICMP filtering.
 - **Frame capture.** Start a session, pick the game process in **Game session**, and click **Capture FPS**. Capture uses the first active swap chain for up to four hours. The last measurement begun in the session is retained in the session summary. Windows may deny ETW access. In this case, use **Import CSV** with a PresentMon file containing a MsBetweenPresents column (up to 16 MB).
 - **Statistics.** Live FPS uses recent frame intervals. Average FPS is 1,000 divided by the mean frame interval in milliseconds. Lows use the mean of the slowest 1% or 0.1% of intervals, rounded to 0.01 ms, after at least 100 or 1,000 frames. Session CPU and GPU figures are averages of recorded samples. The peak temperature is the highest available CPU or GPU reading.
@@ -87,10 +91,10 @@ The executable is in `src-tauri/target/release`. For GNU builds, distribute the 
 
 ## Release workflow
 
-GitHub Actions checks the interface, runs Rust tests and packages a Windows x64 build for changes to main and pull requests. Pushing a version tag such as `v0.5.0` publishes the ZIP and SHA-256 checksum once the build succeeds. The tag must match the Cargo and Tauri versions and have an entry in [CHANGELOG.md](CHANGELOG.md).
+GitHub Actions checks the interface, runs Rust tests and verifies MSI installation and removal. A version tag matching Cargo, Tauri and [CHANGELOG.md](CHANGELOG.md) publishes the MSI, ZIP and SHA-256 checksums. The release workflow then posts the announcement to Telegram.
 
 ## Updates
 
-By default, Nexus checks the public GitHub Releases URL once a day. You can turn this off in Settings. A newer release appears as an in-app link. Download and installation are manual. No performance metrics are sent to GitHub.
+Nexus checks GitHub Releases daily unless disabled in Settings. Open **Release notes** or the new version badge to read the English changelog. For a newer release, **Download MSI** saves the installer to `%LOCALAPPDATA%\Nexus\Updates`. Nexus checks SHA-256 against the release checksum file after downloading and again before **Install MSI** opens Windows Installer. Both files come from GitHub. Packages are unsigned. Installing from a portable copy leaves that copy intact. No performance metrics are sent to GitHub.
 
 Follow [@nexusaq](https://t.me/nexusaq) for Nexus announcements.
