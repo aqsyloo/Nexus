@@ -1,0 +1,45 @@
+name: VANTA Telegram
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published VANTA release tag
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: vanta-telegram
+  cancel-in-progress: false
+jobs:
+  post:
+    if: github.repository == 'aqsyloo/Nexus' && github.ref == 'refs/heads/main' && github.actor == 'aqsyloo' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Post the VANTA release image and notes
+        env:
+          TAG: ${{ inputs.tag }}
+          TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const tag=process.env.TAG
+          if(!/^v\d+\.\d+\.\d+(-[a-z]+\.\d+)?$/.test(tag))throw Error('Invalid tag')
+          const repo='aqsyloo/Vanta'
+          const resp=await fetch('https://api.github.com/repos/'+repo+'/releases/tags/'+tag)
+          if(!resp.ok)throw Error('Release unavailable '+resp.status)
+          const r=await resp.json()
+          if(r.draft||r.tag_name!==tag||r.author.login!=='aqsyloo')throw Error('Check release')
+          const asset=name=>r.assets.find(a=>a.name===name&&a.state==='uploaded')?.browser_download_url
+          const photo=asset('release.png'),zip=asset('Vanta-Windows-x64.zip')
+          if(!photo||!zip) throw Error('Missing media')
+          const img=await fetch(photo)
+          if(!img.ok)throw Error('Image unavailable')
+          const body=new FormData()
+          body.set('chat_id','@nexusaq')
+          body.set('photo',await img.blob(),'release.png')
+          body.set('caption',r.name+'\n\n'+r.body.split('[Telegram]')[0].trim().slice(0,875))
+          body.set('reply_markup',JSON.stringify({inline_keyboard:[[{text:'Download for Windows',url:zip},{text:'GitHub',url:r.html_url}]]}))
+          const result=await fetch('https://api.telegram.org/bot'+process.env.TOKEN+'/sendPhoto',{method:'POST',body}).then(r=>r.json()).catch(()=>null)
+          if(!result?.ok)throw Error(result?.description||'Check Telegram before retrying')
+          console.log('https://t.me/nexusaq/'+result.result.message_id)
+          JS
