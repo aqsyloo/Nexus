@@ -238,12 +238,50 @@ export function Clips({ visible, report }: any) {
       );
       await refresh();
       status(l("Сохранено", "Saved"));
+      return true;
     } catch {
       status(
         l("Проверьте буфер и свободное место", "Check buffer and free space"),
       );
     }
   }
+  const captureLock = useRef(false);
+  useEffect(() => {
+    if (!on) return;
+    const bus = new BroadcastChannel("nexus-capture");
+    let dead = false,
+      timer = 0;
+    const send = (result = "") => {
+      if (!dead)
+        bus.postMessage({
+          rolling: seconds > 0,
+          busy: busy || captureLock.current,
+          result,
+        });
+    };
+    bus.onmessage = async (e) => {
+      if (e.data === "ready") return send();
+      if (!ref.current || busy || captureLock.current) return;
+      if (e.data === "end") {
+        await stop();
+        return;
+      }
+      if (e.data !== "photo" && !(e.data === "clip" && seconds)) return;
+      captureLock.current = true;
+      send();
+      const ok = await save(e.data === "photo");
+      captureLock.current = false;
+      send(ok ? "✓" : "!");
+      clearTimeout(timer);
+      if (!dead) timer = window.setTimeout(() => send(), 1600);
+    };
+    send();
+    return () => {
+      dead = true;
+      clearTimeout(timer);
+      bus.close();
+    };
+  }, [on, busy, seconds]);
   const [shown, more] = useState(8);
   if (!visible) return null;
   return (

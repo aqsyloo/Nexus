@@ -1,5 +1,15 @@
 # Nexus changelog
 
+## 1.0.0-beta.2
+
+- Compare 1% lows with up to five earlier runs of the same game in Nexus Intelligence.
+- Stack up to eight layers in Wallpaper Studio. Add text, gradients, cursor glow and a playback level visualizer.
+- Save scenes as .nexuswall files and reopen them with layer order and visibility intact.
+- Save clips, take screenshots and stop an active recording from the unlocked overlay.
+- Add Game Lab, Traffic or Focus to Overview. Wallpaper thumbnails now load as they enter view.
+
+Portable beta for Windows x64. Exit Nexus and extract the ZIP into a new folder. Beta 2 shares the Beta 1 profile. Stable builds stay on a separate profile.
+
 ## 1.0.0-beta.1
 
 - Try Beyond in a separate portable Windows build. Close the stable app before launching the beta.

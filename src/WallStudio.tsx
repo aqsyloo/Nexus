@@ -228,19 +228,54 @@ export function useReactive(
   paused: boolean,
   selector: string,
 ) {
+  const glow = cfg?.fx.layers.some((a) => a.visible && a.kind === "Glow");
+  const bars = cfg?.fx.layers.some((a) => a.visible && a.kind === "Meter");
   useEffect(() => {
-    if (!cfg || paused || (!cfg.mouse && !cfg.music)) return;
+    if (!cfg || paused || (!cfg.mouse && !cfg.music && !glow && !bars)) return;
     const el = document.querySelector<HTMLElement>(selector);
     if (!el) return;
     let dead = false,
       id = 0;
+    const levels = new Array<number>(36).fill(0);
+    const preview = selector === ".cinema";
+    const cursor = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      el.style.setProperty("--cursorX", e.clientX - rect.left + "px");
+      el.style.setProperty("--cursorY", e.clientY - rect.top + "px");
+    };
+    if (glow && preview) el.addEventListener("pointermove", cursor);
     const tick = async () => {
       const [pos, level] = await Promise.all([
-        cfg.mouse ? invoke<number[]>("pointer").catch(() => null) : null,
-        cfg.music ? mix({ meter: true }).catch(() => 0) : 0,
+        cfg.mouse || (glow && !preview)
+          ? invoke<number[]>("pointer").catch(() => null)
+          : null,
+        cfg.music || bars ? mix({ meter: true }).catch(() => 0) : 0,
       ]);
       if (dead) return;
-      if (pos)
+      if (bars) {
+        levels.shift();
+        levels.push(
+          Math.round(2 + 98 * Math.sqrt(Math.min(1, Math.max(0, level)))),
+        );
+        el.querySelectorAll<HTMLElement>(".b2Meter").forEach((m) =>
+          levels.forEach((v, i) => m.style.setProperty("--beat" + i, v + "%")),
+        );
+      }
+      if (glow && !preview && pos) {
+        const rect = el.getBoundingClientRect();
+        el.querySelectorAll<HTMLElement>(".layers99").forEach((m) => {
+          const r = m.getBoundingClientRect();
+          m.style.setProperty(
+            "--cursorX",
+            pos[0] * rect.width + rect.left - r.left + "px",
+          );
+          m.style.setProperty(
+            "--cursorY",
+            pos[1] * rect.height + rect.top - r.top + "px",
+          );
+        });
+      }
+      if (pos && cfg.mouse)
         el.style.setProperty(
           "--pan",
           "translate(" +
@@ -260,8 +295,9 @@ export function useReactive(
     return () => {
       dead = true;
       clearTimeout(id);
+      el.removeEventListener("pointermove", cursor);
       el.style.removeProperty("--pan");
       el.style.removeProperty("--pulse");
     };
-  }, [cfg?.mouse, cfg?.music, paused, selector]);
+  }, [cfg?.mouse, cfg?.music, paused, selector, glow, bars]);
 }

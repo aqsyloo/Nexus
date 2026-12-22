@@ -213,7 +213,7 @@ export function useTelemetry(
     const id = setInterval(run, 86400000);
     return () => clearInterval(id);
   }, [automatic]);
-  const current = "1.0.0-beta.1";
+  const current = "1.0.0-beta.2";
   const newer = (() => {
     if (!release || release === "error") return false;
     const a = release.split(".").map(Number),

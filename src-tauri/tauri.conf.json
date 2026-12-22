@@ -1,6 +1,6 @@
 {
   "productName": "Nexus",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "identifier": "local.nexus.beyond.beta",
   "build": { "frontendDist": "../dist" },
   "app": {

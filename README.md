@@ -15,9 +15,18 @@
 
 # Nexus for Windows
 
-## Beyond · 1.0 Beta 1
+## Beyond · 1.0 Beta 2
 
-[Download the portable Windows x64 beta](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-beta.1/Nexus-Windows-x64.zip) or [stay on the stable release](https://github.com/aqsyloo/Nexus/releases/latest). Extract the beta into a separate folder. Exit other copies before running Nexus.exe to avoid hotkey and desktop conflicts. The beta has its own WebView2 profile.
+[Download the portable Windows x64 beta](https://github.com/aqsyloo/Nexus/releases/download/v1.0.0-beta.2/Nexus-Windows-x64.zip) or [stay on the stable release](https://github.com/aqsyloo/Nexus/releases/latest). Extract the beta into a separate folder. Exit other copies before running Nexus.exe to avoid hotkey and desktop conflicts. The beta uses the same WebView2 profile as Beta 1, separate from the stable release. Older builds can discard new layers when saving a scene. Export your work before switching versions.
+
+### New in Beta 2
+
+- **Nexus Intelligence** in Nexus Studio → Insights compares the selected session's 1% low to the median of up to five previous measured runs of that game. The comparison uses the game ID when present. Sessions without IDs match by name. Suggestions use local telemetry and cannot establish why a frame stalled.
+- **Wallpaper Studio** supports eight extra layers above the scene and weather. Put a cursor glow, playback history, gradient or caption on its own layer. Adjust opacity, size and position, toggle visibility and change stacking order. The last layer appears on top of the others. Visible visualizers read output peaks from Windows, without opening the microphone. The bars show recent levels over time. Cursor glow follows the pointer inside the preview or across the desktop.
+- **Overlay capture controls** appear during an active recording. Choose a source in Nexus Studio → Clips, then use Settings → Quick Panel & HUD → Show → Move overlay. Take a screenshot, save the rolling buffer or stop recording. The check mark restores click-through. Stop discards unsaved rolling footage and saves a continuous recording.
+- **Extension gallery** in Settings → Extensions adds local groups of cards. Game Lab shows CPU, GPU and memory. Traffic shows transfer speeds. Focus combines a clock and a break reminder note. Remove individual cards from the local library.
+
+### First launch and profiles
 
 - Select Gamer for automatic Game Boost during sessions, Work for the Professional layout, or Minimal for reduced motion and a five-second sampling interval. Reopen the wizard in Settings. Skip preserves your preferences.
 - In Settings → Diagnostics, export a .nexusprofile file to transfer language, layout, sidebar, appearance, sampling interval, automatic Game Boost and wallpaper playback preferences between beta installations. Import reloads the interface. Game history, local paths, Windows settings, media and account information stay on the original device.

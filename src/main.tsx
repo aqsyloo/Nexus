@@ -607,6 +607,7 @@ function App() {
     notify,
     () => showHud((on) => !on),
     () => inTray(false),
+    recording,
     [
       pct(data?.metrics[0]),
       pct(data?.metrics[4]),
@@ -2020,7 +2021,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 1.0.0-beta.1
+                Nexus · 1.0.0-beta.2
               </h2>
               <button
                 onClick={() =>
@@ -2040,7 +2041,7 @@ function App() {
           )}
         </article>
         <footer>
-          <span>v1.0.0-beta.1</span>
+          <span>v1.0.0-beta.2</span>
           {(storageIssue && (
             <button onClick={() => flagStorage(false)}>
               {l(

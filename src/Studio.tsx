@@ -6,6 +6,7 @@ import { localDay, period } from "./stats";
 import { read, write } from "./persist";
 import { Clips } from "./Clips";
 import { Activity, Sparkles, Gamepad2, Timer } from "lucide-react";
+import { Intelligence } from "./Intelligence";
 import { stability } from "./analysis99";
 import { download } from "./Designer";
 import logo from "./nexus.png";
@@ -385,38 +386,7 @@ function Wrapped({ sessions, game }: any) {
               </div>
             ))}
           </div>
-          <p>
-            {!stats?.avg
-              ? l(
-                  "Для анализа FPS включите захват во время игры.",
-                  "Enable capture during play for FPS analysis.",
-                )
-              : stats.low != null && stats.low < stats.avg * 0.65
-                ? l(
-                    "1% Low ниже 65% среднего FPS. Проверьте график времени кадра и фоновые процессы.",
-                    "1% low is below 65% of average FPS. Check frame times and background tasks.",
-                  )
-                : l(
-                    "Сравните с предыдущей сессией в разделе игры.",
-                    "Compare with your previous run on the session page.",
-                  )}
-          </p>
-          {stats?.gpu >= 95 && (
-            <p>
-              {l(
-                "Средняя загрузка GPU от 95%. Попробуйте уменьшить масштаб рендера.",
-                "Average GPU load reached 95%. Try lowering render scale.",
-              )}
-            </p>
-          )}
-          {stats?.cpu >= 90 && (
-            <p>
-              {l(
-                "Высокая загрузка CPU. Проверьте фоновые задачи.",
-                "High CPU load. Check background tasks.",
-              )}
-            </p>
-          )}
+          <Intelligence run={s} runs={sessions} />
         </>
       ) : (
         <p>{l("Завершите первую сессию", "Finish your first session")}</p>

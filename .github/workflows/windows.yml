@@ -31,7 +31,7 @@ jobs:
           "BETA=$($v.Contains('-beta.'))" >> $env:GITHUB_ENV
       - run: npm ci
       - run: npm run check
-      - run: node --test tests/persistence.test.mjs tests/stats.test.mjs tests/glass.test.mjs tests/motion.test.mjs tests/next99.test.mjs
+      - run: node --test tests/persistence.test.mjs tests/stats.test.mjs tests/glass.test.mjs tests/motion.test.mjs tests/next99.test.mjs tests/beta2.test.mjs
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
       - run: cargo build --manifest-path src-tauri/Cargo.toml --release --locked

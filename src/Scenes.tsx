@@ -65,7 +65,7 @@ function render(
 ) {
   const c = canvas.getContext("2d", { alpha: false })!;
   const w = (canvas.width = small
-    ? 400
+    ? 288
     : Math.min(
         1920,
         Math.max(800, Math.round(canvas.clientWidth * devicePixelRatio)),
@@ -302,8 +302,18 @@ export const SceneView = React.memo(function SceneView({
       tick(performance.now());
     };
     const observer = new ResizeObserver(resize);
-    observer.observe(canvas);
+    const lazy = small
+      ? new IntersectionObserver((entries) => {
+          if (entries[0].isIntersecting) {
+            observer.observe(canvas);
+            lazy?.disconnect();
+          }
+        })
+      : null;
+    if (lazy) lazy.observe(canvas);
+    else observer.observe(canvas);
     return () => {
+      lazy?.disconnect();
       observer.disconnect();
       cancel();
     };

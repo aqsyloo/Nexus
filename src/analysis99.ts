@@ -110,7 +110,38 @@ export function tile(v: any): Tile {
     text: v.text,
   };
 }
+export const layerKinds = ["Glow", "Meter", "Text", "Wash"] as const;
+export type Layer = {
+  kind: (typeof layerKinds)[number];
+  visible: boolean;
+  x: number;
+  y: number;
+  scale: number;
+  opacity: number;
+  color: string;
+  text: string;
+};
+function layer(v: any): Layer {
+  if (
+    !v ||
+    !layerKinds.includes(v.kind) ||
+    !color(v.color) ||
+    typeof v.text !== "string" ||
+    v.text.length > 80 ||
+    typeof v.visible !== "boolean" ||
+    ![v.x, v.y, v.opacity].every(
+      (n) => Number.isInteger(n) && n >= 0 && n <= 100,
+    ) ||
+    !Number.isInteger(v.scale) ||
+    v.scale < 25 ||
+    v.scale > 200
+  )
+    throw Error();
+  const { kind, visible, x, y, scale, opacity, color: tint, text } = v;
+  return { kind, visible, x, y, scale, opacity, color: tint, text };
+}
 export const fxDefault = {
+  layers: [] as Layer[],
   effect: "Off",
   color: "#79e8e4",
   light: 100,
@@ -123,6 +154,8 @@ export const effects = ["Off", "Particles", "Rain", "Snow", "Fog"];
 export function effectConfig(v: any): typeof fxDefault {
   if (
     !v ||
+    (v.layers !== undefined &&
+      (!Array.isArray(v.layers) || v.layers.length > 8)) ||
     !effects.includes(v.effect) ||
     typeof v.clock !== "boolean" ||
     !color(v.color) ||
@@ -140,6 +173,7 @@ export function effectConfig(v: any): typeof fxDefault {
   )
     throw Error();
   return {
+    layers: (v.layers || []).map(layer),
     effect: v.effect,
     color: v.color,
     light: v.light,

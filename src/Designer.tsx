@@ -1,3 +1,4 @@
+import { Stack, LayerStudio } from "./LayerStudio";
 import { nextFrame } from "./motion";
 import React, { useEffect, useRef, useState } from "react";
 import { langText as l } from "./Extras";
@@ -122,6 +123,7 @@ export const Layers = React.memo(function Layers({
         {children}
       </section>
       {fx.effect !== "Off" && <canvas className="particles99" ref={ref} />}
+      <Stack layers={fx.layers} />
       {(fx.clock || fx.text) && (
         <section className="stamp99">
           {fx.clock && (
@@ -314,6 +316,11 @@ export function Designer({
         </label>
         <button onClick={() => change(fxDefault)}>{l("Сброс", "Reset")}</button>
       </div>
+      <LayerStudio
+        color={fx.color}
+        layers={fx.layers}
+        save={(layers) => change({ ...fx, layers })}
+      />
       <small>
         {msg ||
           l(

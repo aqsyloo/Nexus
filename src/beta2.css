@@ -1,0 +1,131 @@
+.b2studio {
+  border-top: 1px solid var(--edge);
+  margin-top: 8px;
+  padding: 12px 0;
+}
+.b2row {
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+  padding: 2px 12px;
+  margin: 6px 0;
+  background: #142b4510;
+}
+.b2row .tool99 {
+  gap: 10px;
+  padding: 5px 0;
+}
+.b2row b {
+  margin-right: auto;
+}
+.b2row .tool99 label {
+  gap: 5px;
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+.b2row .tool99 input[type="range"] {
+  width: 75px;
+}
+.b2layer {
+  position: absolute;
+  pointer-events: none;
+}
+.b2Glow,
+.b2Wash {
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background: radial-gradient(closest-side, currentColor, transparent);
+  transition:
+    left 0.08s linear,
+    top 0.08s linear;
+  mix-blend-mode: screen;
+}
+.b2Wash {
+  width: 140%;
+  height: 160%;
+  background: radial-gradient(ellipse, currentColor, transparent 71%);
+}
+.b2Text {
+  font-weight: 650;
+  font-size: clamp(16px, 2.4vw, 86px);
+  letter-spacing: 0.08em;
+  text-shadow: 0 3px 20px #0007;
+  text-align: center;
+  overflow-wrap: anywhere;
+  width: max-content;
+  max-width: 92%;
+}
+.b2Meter {
+  display: flex;
+  gap: 1%;
+  align-items: center;
+  width: 42%;
+  height: 35%;
+}
+.b2Meter i {
+  display: block;
+  flex: 1;
+  background: currentColor;
+  border-radius: 10px;
+  transition: height 0.095s linear;
+  min-height: 2px;
+}
+.b2grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(182px, 1fr));
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+.b2grid > section,
+.b2intel {
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  background: linear-gradient(125deg, var(--a), transparent);
+  padding: 16px;
+  min-width: 0;
+}
+.b2grid section {
+  display: grid;
+  gap: 10px;
+}
+.b2grid section strong {
+  font-size: 16px;
+}
+.b2grid section button {
+  justify-self: start;
+}
+.b2intel {
+  margin: 14px 0;
+}
+.b2intel h2 {
+  margin: 0 0 10px;
+}
+.b2intel p {
+  line-height: 1.55;
+}
+.b2intel small {
+  display: block;
+  margin-top: 8px;
+}
+.b2intel .b2delta {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.nexusHud .b2capture {
+  display: flex;
+  grid-column: 1/-1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  overflow: hidden;
+}
+.nexusHud .b2capture button {
+  font-size: 11px;
+  color: #edffff;
+  background: #26344b;
+  padding: 4px 8px;
+  height: 26px;
+}

@@ -41,6 +41,7 @@ export function useGaming(
   report: (s: string) => void,
   toggle: () => void,
   restore: () => void,
+  recording: boolean,
   values: string[],
 ) {
   const [bus] = useState(() => new BroadcastChannel("nexus-hud"));
@@ -80,27 +81,37 @@ export function useGaming(
         invoke<void>("overlay", {
           show,
           edit,
-          width: Math.round((90 * columns * prefs.scale) / 100),
+          width: Math.round(
+            (Math.max(edit && recording ? 288 : 0, 90 * columns) *
+              prefs.scale) /
+              100,
+          ),
           height: Math.round(
-            (66 * Math.ceil(prefs.fields.length / columns) * prefs.scale) / 100,
+            ((66 * Math.ceil(prefs.fields.length / columns) +
+              (edit && recording ? 42 : 0)) *
+              prefs.scale) /
+              100,
           ),
           reset: reposition,
         }),
       )
       .catch((e) => report(String(e)));
-  }, [show, edit, prefs.fields.length, prefs.scale, reset]);
+  }, [show, edit, recording, prefs.fields.length, prefs.scale, reset]);
   useEffect(() => {
     storePref("hud-prefs", prefs);
   }, [prefs]);
   useEffect(() => {
     if (!show) return;
-    const send = () => bus.postMessage({ values, prefs, edit });
-    bus.onmessage = send;
+    const send = () => bus.postMessage({ values, prefs, edit, recording });
+    bus.onmessage = (e) => {
+      if (e.data === "lock" && edit) move(false);
+      if (e.data === "ready") send();
+    };
     send();
     return () => {
       bus.onmessage = null;
     };
-  }, [show, edit, prefs, ...values]);
+  }, [show, edit, recording, prefs, ...values]);
   return (
     <section className="hudSetup">
       <h2>{l("Оверлей", "Overlay")} · Ctrl + Shift + F10</h2>
@@ -129,8 +140,8 @@ export function useGaming(
       {edit && (
         <p>
           {l(
-            "Перетащите оверлей мышью, затем закрепите его.",
-            "Drag the overlay, then lock it to pass clicks through.",
+            "Перетащите оверлей и закрепите его. Во время записи здесь доступны кнопки захвата.",
+            "Drag the overlay and lock it for click-through. Capture controls appear while recording.",
           )}
         </p>
       )}
@@ -231,10 +242,13 @@ export function Hud() {
     prefs: Prefs;
     edit: boolean;
     values: string[];
-  }>({ prefs: initial, values: [], edit: false });
+    recording: boolean;
+  }>({ prefs: initial, values: [], edit: false, recording: false });
   useEffect(() => {
     const bus = new BroadcastChannel("nexus-hud");
-    bus.onmessage = (e) => set(e.data);
+    bus.onmessage = (e) => {
+      if (e.data?.prefs) set(e.data);
+    };
     bus.postMessage("ready");
     return () => bus.close();
   }, []);
@@ -252,7 +266,9 @@ export function Hud() {
       style={{
         zoom: prefs.scale / 100,
         opacity: prefs.alpha / 100,
-        height: 64 * Math.ceil(prefs.fields.length / columns),
+        height:
+          64 * Math.ceil(prefs.fields.length / columns) +
+          (edit && packet.recording ? 42 : 0),
         color: prefs.tone || initial.tone,
         fontFamily: prefs.font || initial.font,
         gridTemplateColumns: "repeat(" + columns + ",1fr)",
@@ -285,7 +301,53 @@ export function Hud() {
           )}
         </div>
       ))}
+      {edit && packet.recording && <CaptureBar />}
     </div>
+  );
+}
+function CaptureBar() {
+  const [bus] = useState(() => new BroadcastChannel("nexus-capture"));
+  const [mode, update] = useState<{
+    rolling: boolean;
+    busy: boolean;
+    result?: string;
+  }>();
+  useEffect(() => {
+    bus.onmessage = (e) => update(e.data);
+    bus.postMessage("ready");
+    return () => bus.close();
+  }, []);
+  return (
+    <section className="b2capture" onMouseDown={(e) => e.stopPropagation()}>
+      <span style={{ color: "#ff899e" }}>{mode?.result || "● REC"}</span>
+      <button
+        disabled={!mode || mode.busy}
+        onClick={() => bus.postMessage("photo")}
+      >
+        {l("Снимок", "Photo")}
+      </button>
+      {mode?.rolling && (
+        <button disabled={mode.busy} onClick={() => bus.postMessage("clip")}>
+          {l("Клип", "Clip")}
+        </button>
+      )}
+      <button
+        disabled={!mode || mode.busy}
+        onClick={() => bus.postMessage("end")}
+      >
+        {l("Стоп", "Stop")}
+      </button>
+      <button
+        title={l("Закрепить", "Lock")}
+        onClick={() => {
+          const b = new BroadcastChannel("nexus-hud");
+          b.postMessage("lock");
+          b.close();
+        }}
+      >
+        ✓
+      </button>
+    </section>
   );
 }
 

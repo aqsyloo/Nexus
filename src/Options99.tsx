@@ -120,6 +120,56 @@ export function Extensions({
           "Build up to 16 Overview cards. Packs contain data and appearance settings only.",
         )}
       </p>
+      <h3>{l("Галерея расширений", "Extension gallery")}</h3>
+      <div className="b2grid">
+        {[
+          {
+            name: "Game Lab",
+            metrics: ["GPU", "CPU", "RAM"],
+            color: "#70dfc2",
+          },
+          {
+            name: "Traffic",
+            metrics: ["Download", "Upload"],
+            color: "#72caff",
+          },
+          { name: "Focus", metrics: ["Clock", "Note"], color: "#c5a1ff" },
+        ].map(({ name, metrics, color }) => {
+          const pack = metrics.map((metric) => ({
+            title: name + " · " + metric,
+            metric,
+            color,
+            text:
+              metric === "Note"
+                ? l("Перерыв каждые 45 минут", "Take a break every 45 minutes")
+                : "",
+          }));
+          const missing = pack.filter(
+            (v) => !tiles.some((t) => t.title === v.title),
+          );
+          return (
+            <section key={name}>
+              <strong
+                style={{ borderLeft: "3px solid " + color, paddingLeft: 9 }}
+              >
+                {name}
+              </strong>
+              <small>{metrics.join(" · ")}</small>
+              <button
+                disabled={!missing.length || tiles.length + missing.length > 16}
+                onClick={() => add(missing)}
+              >
+                {!missing.length
+                  ? l("Добавлено", "Added")
+                  : tiles.length + missing.length > 16
+                    ? l("Нет места", "Full")
+                    : l("Добавить набор", "Add pack") + " +" + missing.length}
+              </button>
+            </section>
+          );
+        })}
+      </div>
+      <h3>{l("Свой виджет", "Custom widget")}</h3>
       <div className="tool99">
         <input
           aria-label={l("Название", "Name")}
@@ -237,7 +287,7 @@ export function useLog(
   heat: boolean,
 ) {
   useEffect(() => {
-    eventLog("Nexus 1.0.0-beta.1");
+    eventLog("Nexus 1.0.0-beta.2");
     const error = () => eventLog("UI error");
     window.addEventListener("error", error);
     window.addEventListener("unhandledrejection", error);
