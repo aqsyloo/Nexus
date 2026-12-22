@@ -1,3 +1,4 @@
+import { t } from "./locale";
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
@@ -59,7 +60,7 @@ export function Games({
     info("");
     invoke<Game[]>("library")
       .then(setSteam)
-      .catch((e) => info(String(e)))
+      .catch((e) => info(t(String(e))))
       .finally(() => busy(false));
   };
   useEffect(() => {
@@ -121,23 +122,23 @@ export function Games({
     <div className="inner games">
       <div className="bar">
         <input
-          placeholder="Поиск по библиотеке"
+          placeholder={t("Поиск по библиотеке")}
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <button onClick={refresh}>
           <RefreshCw />
-          Обновить Steam
+          {t("Обновить Steam")}
         </button>
         <button onClick={open}>
           <Clock />
-          История
+          {t("История")}
         </button>
       </div>
-      <h2>Добавить из запущенных приложений</h2>
+      <h2>{t("Добавить из запущенных приложений")}</h2>
       <div className="bar">
         <select value={choice} onChange={(e) => choose(e.target.value)}>
-          <option value="">Выберите окно игры</option>
+          <option value="">{t("Выберите окно игры")}</option>
           {options.map(([path, name]) => (
             <option key={path} value={path}>
               {name}
@@ -161,16 +162,17 @@ export function Games({
           }}
         >
           <Plus />
-          Добавить
+          {t("Добавить")}
         </button>
       </div>
       <p>
-        Автоучёт запускает таймер, пока процесс игры открыт и мониторинг
-        активен. Одновременно учитывается одна сессия.
+        {t(
+          "Автоучёт запускает таймер, пока процесс игры открыт и мониторинг активен. Одновременно учитывается одна сессия.",
+        )}
       </p>
       {start > 0 && (
         <button className="on" onClick={open}>
-          Сессия · {game || "Игра"}
+          {t("Сессия ·")} {game || t("Игра")}
         </button>
       )}
       {status && <p role="alert">{status}</p>}
@@ -179,14 +181,14 @@ export function Games({
           <Gamepad2 />
           <h2>
             {loading
-              ? "Проверяем Steam…"
+              ? t("Проверяем Steam…")
               : games.length
-                ? "Совпадений нет"
-                : "Игры не найдены"}
+                ? t("Совпадений нет")
+                : t("Игры не найдены")}
           </h2>
           <p>
             {!games.length && !loading
-              ? "Запустите игру и выберите её окно выше."
+              ? t("Запустите игру и выберите её окно выше.")
               : ""}
           </p>
         </div>
@@ -207,7 +209,7 @@ export function Games({
         return (
           <section className="gameRow" key={k}>
             <button
-              title="В избранное"
+              title={t("В избранное")}
               className={fav ? "on" : ""}
               onClick={() =>
                 star(fav ? stars.filter((x) => x !== k) : [...stars, k])
@@ -218,10 +220,10 @@ export function Games({
             <div title={g.path}>
               <b>{g.name}</b>
               <small>
-                {g.id ? "Steam" : "Windows"} · {Math.floor(seconds / 3600)} ч{" "}
-                {Math.floor(seconds / 60) % 60} мин{" "}
-                {g.size ? " · " + (g.size / 2 ** 30).toFixed(1) + " ГБ" : ""}
-                {on ? " · запущена" : ""}
+                {g.id ? "Steam" : "Windows"} · {Math.floor(seconds / 3600)}{" "}
+                {t("ч")} {Math.floor(seconds / 60) % 60} {t("мин")}{" "}
+                {g.size ? " · " + (g.size / 2 ** 30).toFixed(1) + t(" ГБ") : ""}
+                {on ? t(" · запущена") : ""}
               </small>
             </div>
             <button
@@ -231,18 +233,18 @@ export function Games({
                 watch(auto ? track.filter((x) => x !== k) : [...track, k])
               }
             >
-              Автоучёт {auto ? "вкл" : "выкл"}
+              {t("Автоучёт")} {auto ? t("вкл") : t("выкл")}
             </button>
             {g.id && !on ? (
               <button
                 onClick={() =>
                   invoke("launch_steam", { id: g.id })
-                    .then(() => info("Команда отправлена в Steam"))
-                    .catch((e) => info(String(e)))
+                    .then(() => info(t("Команда отправлена в Steam")))
+                    .catch((e) => info(t(String(e))))
                 }
               >
                 <Play />
-                Играть
+                {t("Играть")}
               </button>
             ) : (
               <button
@@ -252,12 +254,12 @@ export function Games({
                   open();
                 }}
               >
-                Таймер
+                {t("Таймер")}
               </button>
             )}
             {!g.id && (
               <button
-                title="Убрать из библиотеки"
+                title={t("Убрать из библиотеки")}
                 onClick={() => {
                   save(manual.filter((x) => x.path !== g.path));
                   watch(track.filter((x) => x !== k));

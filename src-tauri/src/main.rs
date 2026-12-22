@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod library;
+mod tools;
 use serde_json::{json, Value};
 use std::{
     collections::{HashMap, HashSet},
@@ -204,13 +205,19 @@ fn main() {
             files,
             library::library,
             telegram,
+            tools::tray_language,
+            tools::capture,
+            tools::save_history,
+            tools::load_history,
+            tools::backups,
             library::launch_steam
         ])
         .setup(|app| {
-            let menu = MenuBuilder::new(app)
-                .text("open", "Открыть Nexus")
-                .text("quit", "Выйти")
-                .build()?;
+            let open =
+                tauri::menu::MenuItem::with_id(app, "open", "Открыть Nexus", true, None::<&str>)?;
+            let quit = tauri::menu::MenuItem::with_id(app, "quit", "Выйти", true, None::<&str>)?;
+            let menu = MenuBuilder::new(app).item(&open).item(&quit).build()?;
+            app.manage(tools::Labels(open, quit));
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .tooltip("Nexus")

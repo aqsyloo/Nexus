@@ -523,3 +523,68 @@ textarea {
 .table {
   animation: enter 0.2s ease-out;
 }
+#shell.floating {
+  display: block;
+  padding: 10px 15px;
+}
+.floating > main,
+.floating > nav,
+.floating > header {
+  display: none;
+}
+.floatBox {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.floatBox span {
+  margin-left: auto;
+  max-width: 60%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.floatBox .bar:last-child span {
+  margin-left: 0;
+  margin-right: auto;
+}
+.floatStats {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.floatStats > div {
+  background: #161c28;
+  border-radius: 10px;
+  padding: 7px 10px;
+  position: relative;
+  overflow: hidden;
+}
+.floatStats b {
+  display: block;
+  font-size: 16px;
+}
+.toolkit .setting input {
+  width: auto;
+  accent-color: var(--accent);
+}
+.toolkit .bar {
+  flex-wrap: wrap;
+}
+.toolkit button:disabled {
+  opacity: 0.5;
+}
+.toolkit h2:not(:first-child) {
+  margin-top: 32px;
+}
+.brand {
+  border-radius: 0;
+  object-fit: contain;
+}
+@media (max-height: 700px) {
+  nav button {
+    height: 37px;
+  }
+}

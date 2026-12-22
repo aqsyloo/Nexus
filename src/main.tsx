@@ -1,4 +1,6 @@
 /// <reference types="vite/client" />
+import { locale, t, setLocale } from "./locale";
+
 import React, { useEffect as effect, useState as state } from "react";
 import { createRoot } from "react-dom/client";
 import { invoke } from "@tauri-apps/api/core";
@@ -58,10 +60,13 @@ import {
 import { Games } from "./Games";
 import logo from "./nexus.png";
 import { Library } from "lucide-react";
+import { Tools, backup, langText as l } from "./Extras";
+import { Wrench, PictureInPicture2, Maximize2 } from "lucide-react";
+import { LogicalSize } from "@tauri-apps/api/dpi";
 import "./style.css";
 import "./nexus.css";
 
-const pages = [
+const pageLabels = [
   "Процессы",
   "Мониторинг",
   "Игровая сессия",
@@ -82,17 +87,18 @@ const icons = [
   Info,
   LayoutDashboard,
   Library,
+  Wrench,
 ];
-const names = ["CPU", "Память", "Диск", "Сеть", "GPU"],
+const metricLabels = ["CPU", "Память", "Диск", "Сеть", "GPU"],
   colors = ["#50d6ff", "#ae97ff", "#f9bd56", "#55db9b", "#ff83b3"];
 const fmt = (n: number, d = 1) =>
-  n.toLocaleString("ru", { maximumFractionDigits: d });
+  n.toLocaleString(locale, { maximumFractionDigits: d });
 const size = (n: number) =>
   n >= 2 ** 30
-    ? fmt(n / 2 ** 30) + " ГБ"
+    ? fmt(n / 2 ** 30) + t(" ГБ")
     : n >= 2 ** 20
-      ? fmt(n / 2 ** 20) + " МБ"
-      : fmt(n / 1024) + " КБ";
+      ? fmt(n / 2 ** 20) + t(" МБ")
+      : fmt(n / 1024) + t(" КБ");
 const time = (t: number) =>
   [Math.floor(t / 3600), Math.floor(t / 60) % 60, Math.floor(t) % 60]
     .map((x) => String(x).padStart(2, "0"))
@@ -102,7 +108,7 @@ const metric = (n: number, i: number) =>
     ? "—"
     : i === 0 || i === 4
       ? fmt(n) + " %"
-      : size(n) + (i === 1 ? "" : "/с");
+      : size(n) + (i === 1 ? "" : t("/с"));
 function saved<T>(key: string, initial: T) {
   const [x, set] = state<T>(
     () => JSON.parse(localStorage.getItem(key) ?? "null") ?? initial,
@@ -170,7 +176,18 @@ function Detail({ icon: I, title, value, sub, color = 0 }: any) {
     </div>
   );
 }
+const defaultWidgets = ["Система", "Звук", "Накопители"];
+const widgetNames = [...defaultWidgets, "Заметка"];
 function App() {
+  const [lang, changeLang] = saved("lang", "ru");
+  const pages = [...pageLabels.map(t), l("Инструменты", "Tools")],
+    names = metricLabels.map(t);
+  effect(() => {
+    document.documentElement.lang = lang;
+    invoke("tray_language", { english: lang === "en" }).catch((e) =>
+      notify(String(e)),
+    );
+  }, [lang]);
   const [page, go] = state(7),
     [q, search] = state(""),
     [data, set] = state<any>(),
@@ -209,7 +226,7 @@ function App() {
   };
   effect(() => {
     let done = false,
-      t: number;
+      timer: number;
     async function read() {
       try {
         const d = await invoke<any>("snapshot");
@@ -218,14 +235,14 @@ function App() {
         error("");
         history((old) => [...old.slice(-60), d.metrics]);
       } catch (e) {
-        if (!done) error(String(e));
+        if (!done) error(t(String(e)));
       }
-      if (!done) t = window.setTimeout(read, delay * 1000);
+      if (!done) timer = window.setTimeout(read, delay * 1000);
     }
     if (!paused) read();
     return () => {
       done = true;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [delay, paused]);
   effect(() => {
@@ -284,10 +301,10 @@ function App() {
     navigator.clipboard
       .writeText(s)
       .then(() => {
-        notify("Скопировано");
+        notify(t("Скопировано"));
         setTimeout(() => notify(""), 1500);
       })
-      .catch(() => notify("Копирование недоступно"));
+      .catch(() => notify(t("Копирование недоступно")));
   const header = (k: string, label: string) => (
     <button
       onClick={() => {
@@ -311,17 +328,17 @@ function App() {
   const [gameKey, setKey] = saved("session-key", "");
   const session = () => {
     if (start) {
-      log(
-        [
-          {
-            game: game || "Игра",
-            key: gameKey,
-            start,
-            duration: time((Date.now() - start) / 1000),
-          },
-          ...sessions,
-        ].slice(0, 100),
-      );
+      const latest = [
+        {
+          game: game || "",
+          key: gameKey,
+          start,
+          duration: time((Date.now() - start) / 1000),
+        },
+        ...sessions,
+      ].slice(0, 100);
+      log(latest);
+      if (autoSave) backup(latest).catch((e) => notify(String(e)));
       begin(0);
       setKey("");
     } else {
@@ -329,26 +346,94 @@ function App() {
       begin(Date.now());
     }
   };
-  const [widgets, configure] = saved("home-widgets", [
-    "Система",
-    "Звук",
-    "Накопители",
-  ]);
+  const [widgets, configure] = saved("home-widgets", defaultWidgets);
   const [note, write] = saved("quick-note", "");
   const [editing, edit] = state(false);
   const [naming, rename] = state(false);
   const w = () => getCurrentWindow();
+  const [autoSave, autosave] = saved("auto-save-history", false);
+  const [floating, float] = state(false);
+  const previous = React.useRef<any>(null);
+  const switching = React.useRef(false);
+  async function compactMode() {
+    if (switching.current) return;
+    switching.current = true;
+    const win = w();
+    try {
+      if (!floating) {
+        const maximized = await win.isMaximized();
+        if (maximized) await win.unmaximize();
+        previous.current = {
+          size: await win.innerSize(),
+          position: await win.outerPosition(),
+          maximized,
+        };
+        await win.setMinSize(new LogicalSize(352, 188));
+        await win.setSize(new LogicalSize(384, 208));
+        await win.setAlwaysOnTop(true);
+        float(true);
+      } else {
+        await win.setMinSize(new LogicalSize(930, 620));
+        await win.setSize(previous.current.size);
+        await win.setPosition(previous.current.position);
+        if (previous.current.maximized) await win.maximize();
+        await win.setAlwaysOnTop(pinned);
+        float(false);
+      }
+    } catch (e) {
+      notify(String(e));
+    } finally {
+      switching.current = false;
+    }
+  }
 
   return (
     <div
       id="shell"
       className={
+        (floating ? "floating " : "") +
         (small ? "mini " : "") +
         (dense ? "dense " : "") +
         (motion ? "" : "still")
       }
       style={{ "--accent": accent } as React.CSSProperties}
     >
+      {floating && (
+        <div className="floatBox">
+          <div className="bar" data-tauri-drag-region>
+            <img className="brand" src={logo} alt="" />
+            <b data-tauri-drag-region>Nexus</b>
+            <span>
+              {paused
+                ? t("Пауза")
+                : start
+                  ? time(Math.max(0, now - start) / 1000)
+                  : time(data?.uptime || 0)}
+            </span>
+            <Btn
+              i={Maximize2}
+              title={l("Вернуться", "Restore window")}
+              click={compactMode}
+            />
+          </div>
+          <div className="floatStats">
+            {data &&
+              [0, 4, 1].map((i) => (
+                <div key={i}>
+                  <small>{names[i]}</small>
+                  <b>{metric(data.metrics[i], i)}</b>
+                  {chart(i)}
+                </div>
+              ))}
+          </div>
+          <div className="bar">
+            <span>{start ? game || t("Игра") : t("Игровая сессия")}</span>
+            <button className="on" onClick={session}>
+              {start ? t("Завершить") : t("Начать сессию")}
+            </button>
+          </div>
+        </div>
+      )}
       <header data-tauri-drag-region>
         <b data-tauri-drag-region>
           <img className="brand" src={logo} alt="" />
@@ -361,7 +446,7 @@ function App() {
               type="search"
               value={q}
               placeholder={
-                page ? "Поиск файлов" : "Поиск по имени, PID или пути"
+                page ? t("Поиск файлов") : t("Поиск по имени, PID или пути")
               }
               onChange={(e) => search(e.target.value)}
             />
@@ -370,8 +455,13 @@ function App() {
         )}
         <div>
           <Btn
+            i={PictureInPicture2}
+            title={l("Компактный режим", "Compact mode")}
+            click={compactMode}
+          />
+          <Btn
             i={Pin}
-            title="Поверх окон"
+            title={t("Поверх окон")}
             on={pinned}
             click={() =>
               w()
@@ -379,18 +469,18 @@ function App() {
                 .then(() => pin(!pinned))
             }
           />
-          <Btn i={Minus} title="Свернуть" click={() => w().minimize()} />
+          <Btn i={Minus} title={t("Свернуть")} click={() => w().minimize()} />
           <Btn
             i={Square}
-            title="Развернуть"
+            title={t("Развернуть")}
             click={() => w().toggleMaximize()}
           />
-          <Btn i={X} title="Закрыть" click={() => w().close()} />
+          <Btn i={X} title={t("Закрыть")} click={() => w().close()} />
         </div>
       </header>
       <nav>
-        <Btn i={Menu} title="Меню" click={() => collapse(!small)} />
-        {[7, 8, 2, 1, 0, 3, 4, 5, 6].map((i) => {
+        <Btn i={Menu} title={t("Меню")} click={() => collapse(!small)} />
+        {[7, 8, 2, 1, 0, 3, 4, 9, 5, 6].map((i) => {
           const name = pages[i];
           const I = icons[i];
           return (
@@ -412,7 +502,7 @@ function App() {
           {page === 7 && (
             <>
               <span className="day">
-                {new Date(now).toLocaleDateString("ru", {
+                {new Date(now).toLocaleDateString(locale, {
                   weekday: "long",
                   day: "numeric",
                   month: "long",
@@ -423,7 +513,7 @@ function App() {
                 onClick={() => edit(!editing)}
               >
                 <SlidersHorizontal />
-                {editing ? "Готово" : "Виджеты"}
+                {editing ? t("Готово") : t("Виджеты")}
               </button>
             </>
           )}
@@ -432,26 +522,26 @@ function App() {
               <div className="group">
                 <Btn
                   i={Rows3}
-                  title="Обычные строки"
+                  title={t("Обычные строки")}
                   on={!dense}
                   click={() => compact(false)}
                 />
                 <Btn
                   i={List}
-                  title="Компактные строки"
+                  title={t("Компактные строки")}
                   on={dense}
                   click={() => compact(true)}
                 />
               </div>
               <Btn
                 i={Star}
-                title="Только избранные"
+                title={t("Только избранные")}
                 on={only}
                 click={() => filter(!only)}
               />
               <Btn
                 i={PanelRight}
-                title="Сведения"
+                title={t("Сведения")}
                 on={panel}
                 click={() => show(!panel)}
               />
@@ -460,14 +550,14 @@ function App() {
           {page < 2 && (
             <Btn
               i={paused ? Play : Pause}
-              title={paused ? "Продолжить" : "Приостановить"}
+              title={paused ? t("Продолжить") : t("Приостановить")}
               click={() => pause(!paused)}
             />
           )}
           {[3, 4].includes(page) && (
             <Btn
               i={RefreshCw}
-              title="Обновить"
+              title={t("Обновить")}
               click={() => reload(refresh + 1)}
             />
           )}
@@ -493,10 +583,10 @@ function App() {
                     <small>
                       {
                         [
-                          data.cores + " потоков",
+                          data.cores + t(" потоков"),
                           size(data.total),
-                          "Чтение + запись",
-                          "Приём + отдача",
+                          t("Чтение + запись"),
+                          t("Приём + отдача"),
                           "100 %",
                         ][i]
                       }
@@ -509,10 +599,10 @@ function App() {
                     {
                       [
                         data.brand?.replace(/\(R\)|\(TM\)/g, ""),
-                        fmt((100 * v) / data.total, 0) + "% занято",
-                        data.drives.length + " тома",
+                        fmt((100 * v) / data.total, 0) + t("% занято"),
+                        data.drives.length + t(" тома"),
                         "↓ " + size(data.down) + " ↑ " + size(data.up),
-                        v == null ? "Нет данных" : "Пиковый движок",
+                        v == null ? t("Нет данных") : t("Пиковый движок"),
                       ][i]
                     }
                   </small>
@@ -543,7 +633,7 @@ function App() {
             <div className="home">
               {editing && (
                 <div className="choices">
-                  {["Система", "Звук", "Накопители", "Заметка"].map((n) => (
+                  {widgetNames.map((n) => (
                     <button
                       key={n}
                       className={widgets.includes(n) ? "on" : ""}
@@ -556,7 +646,7 @@ function App() {
                       }
                     >
                       {widgets.includes(n) ? <Check /> : <Plus />}
-                      {n}
+                      {t(n)}
                     </button>
                   ))}
                 </div>
@@ -566,7 +656,7 @@ function App() {
                 <div className="session">
                   <div className="eyebrow">
                     <Gamepad2 />
-                    {start ? "Сессия идёт" : "Игровая сессия"}
+                    {start ? t("Сессия идёт") : t("Игровая сессия")}
                   </div>
                   <strong>
                     {time(start ? Math.max(0, now - start) / 1000 : 0)}
@@ -575,7 +665,7 @@ function App() {
                     <input
                       maxLength={70}
                       autoFocus
-                      placeholder="Введите название игры"
+                      placeholder={t("Введите название игры")}
                       value={game}
                       onBlur={() => rename(false)}
                       onKeyDown={(e) => {
@@ -591,7 +681,8 @@ function App() {
                       onClick={() => rename(true)}
                     >
                       <span>
-                        {game || (start ? "Игра" : "Указать название игры")}
+                        {game ||
+                          (start ? t("Игра") : t("Указать название игры"))}
                       </span>
                       {!start && <PencilLine />}
                     </button>
@@ -605,11 +696,11 @@ function App() {
                       }}
                     >
                       {start ? <Square /> : <Play />}
-                      {start ? "Завершить" : "Начать сессию"}
+                      {start ? t("Завершить") : t("Начать сессию")}
                     </button>
                     <button onClick={() => open(2)}>
                       <History />
-                      История
+                      {t("История")}
                     </button>
                   </div>
                 </div>
@@ -619,11 +710,13 @@ function App() {
                   <section className="system tile">
                     <button className="tilehead" onClick={() => open(0)}>
                       <Monitor />
-                      Система
-                      <small>Процессы · {data?.rows.length ?? "…"}</small>
+                      {t("Система")}
+                      <small>
+                        {t("Процессы ·")} {data?.rows.length ?? "…"}
+                      </small>
                       <ArrowUpRight />
                     </button>
-                    {!data && <p>{err || "Чтение данных…"}</p>}
+                    {!data && <p>{err || t("Чтение данных…")}</p>}
                     {data &&
                       [0, 4, 1, 2, 3].map((i) => {
                         const I = [
@@ -645,11 +738,11 @@ function App() {
                             <I style={{ color: colors[i] }} />
                             {
                               [
-                                "Процессор",
-                                "Память",
-                                "Диск",
-                                "Сеть",
-                                "Видеокарта",
+                                t("Процессор"),
+                                t("Память"),
+                                t("Диск"),
+                                t("Сеть"),
+                                t("Видеокарта"),
                               ][i]
                             }
                             <div>{chart(i)}</div>
@@ -664,12 +757,13 @@ function App() {
                     <section className="tile sound">
                       <button onClick={() => open(3)} className="tilehead">
                         <Volume2 />
-                        Громкость<small>{vol >= 0 ? vol + " %" : "—"}</small>
+                        {t("Громкость")}
+                        <small>{vol >= 0 ? vol + " %" : "—"}</small>
                         <ArrowUpRight />
                       </button>
                       {vol >= 0 ? (
                         <input
-                          aria-label="Громкость Windows"
+                          aria-label={t("Громкость Windows")}
                           type="range"
                           min="0"
                           max="100"
@@ -682,7 +776,7 @@ function App() {
                         />
                       ) : (
                         <button onClick={() => audio()}>
-                          Проверить устройство
+                          {t("Проверить устройство")}
                         </button>
                       )}
                     </section>
@@ -691,7 +785,7 @@ function App() {
                     <section className="tile drives">
                       <button className="tilehead" onClick={() => open(4)}>
                         <HardDrive />
-                        Накопители
+                        {t("Накопители")}
                         <ArrowUpRight />
                       </button>
                       {data?.drives.map((d: any) => (
@@ -699,7 +793,7 @@ function App() {
                           <div className="disk">
                             <b>{d.name}</b>
                             <small>
-                              {size(d.free)} свободно из {size(d.size)}
+                              {size(d.free)} {t("свободно из")} {size(d.size)}
                             </small>
                           </div>
                           <progress max={d.size || 1} value={d.size - d.free} />
@@ -711,10 +805,10 @@ function App() {
                     <section className="tile">
                       <h2>
                         <NotebookPen />
-                        Заметка
+                        {t("Заметка")}
                       </h2>
                       <textarea
-                        placeholder="Записать мысль…"
+                        placeholder={t("Записать мысль…")}
                         value={note}
                         onChange={(e) => write(e.target.value)}
                       />
@@ -724,17 +818,21 @@ function App() {
               </div>
             </div>
           )}
-          {page < 2 && !data && <p>{err || "Чтение показателей Windows…"}</p>}
+          {page < 2 && !data && (
+            <p>{err || t("Чтение показателей Windows…")}</p>
+          )}
           {page === 0 && data && (
             <>
               <div className="table">
                 <div className="thead">
-                  <strong>Процессы · {rows.length}</strong>
+                  <strong>
+                    {t("Процессы ·")} {rows.length}
+                  </strong>
                   <div className="row">
-                    {header("name", "Имя")}
+                    {header("name", t("Имя"))}
                     {header("pid", "PID")}
                     {header("cpu", "CPU")}
-                    {header("ram", "Память")}
+                    {header("ram", t("Память"))}
                   </div>
                 </div>
                 {[true, false].map((app, g) => {
@@ -755,7 +853,7 @@ function App() {
                           }}
                         />
                         <em />
-                        {app ? "Приложения" : "Фоновые процессы"}
+                        {app ? t("Приложения") : t("Фоновые процессы")}
                         <b>{items.length}</b>
                         <hr />
                       </button>
@@ -774,7 +872,7 @@ function App() {
                           >
                             <div>
                               <button
-                                title="Избранное"
+                                title={t("Избранное")}
                                 className={
                                   fav.includes(r.name) ? "marked" : "mark"
                                 }
@@ -803,8 +901,8 @@ function App() {
                 {!rows.length && (
                   <p>
                     {only
-                      ? "Нет избранных процессов по этому фильтру"
-                      : "Ничего не найдено"}
+                      ? t("Нет избранных процессов по этому фильтру")
+                      : t("Ничего не найдено")}
                   </p>
                 )}
               </div>
@@ -812,10 +910,10 @@ function App() {
                 <aside key={pid}>
                   <div className="bar">
                     <Monitor />
-                    <h2>{current?.name || "Этот компьютер"}</h2>
+                    <h2>{current?.name || t("Этот компьютер")}</h2>
                     <Btn
                       i={Copy}
-                      title="Копировать сведения"
+                      title={t("Копировать сведения")}
                       click={() =>
                         copy(
                           current
@@ -834,23 +932,23 @@ function App() {
                     <>
                       <Detail
                         icon={AppWindow}
-                        title="Идентификатор"
+                        title={t("Идентификатор")}
                         value={pid}
                       />
                       <Detail
                         icon={Cpu}
-                        title="Процессор"
+                        title={t("Процессор")}
                         value={metric(current.cpu, 0)}
                       />
                       <Detail
                         icon={MemoryStick}
-                        title="Память"
+                        title={t("Память")}
                         value={size(current.ram)}
                         color={1}
                       />
                       <Detail
                         icon={Clock}
-                        title="Время работы"
+                        title={t("Время работы")}
                         value={
                           current.pid === 0
                             ? time(data.uptime)
@@ -860,8 +958,8 @@ function App() {
                       />
                       <Detail
                         icon={Folder}
-                        title="Путь"
-                        value={current.path || "Недоступен"}
+                        title={t("Путь")}
+                        value={current.path || t("Недоступен")}
                         color={2}
                       />
                     </>
@@ -871,37 +969,40 @@ function App() {
                         <div className="tip">
                           <div>
                             <Lightbulb />
-                            Подсказка
+                            {t("Подсказка")}
                             <Btn
                               i={X}
-                              title="Скрыть"
+                              title={t("Скрыть")}
                               click={() => hint(false)}
                             />
                           </div>
-                          Выберите процесс, чтобы увидеть его путь и нагрузку.
-                          Нажмите на звезду для добавления в избранное.
+                          {t(
+                            "Выберите процесс, чтобы увидеть его путь и нагрузку. Нажмите на звезду для добавления в избранное.",
+                          )}
                         </div>
                       )}
                       <Detail
                         icon={Cpu}
-                        title="Процессор"
+                        title={t("Процессор")}
                         value={data.brand}
-                        sub={data.cores + " логических процессоров"}
+                        sub={data.cores + t(" логических процессоров")}
                       />
                       <Detail
                         icon={MemoryStick}
-                        title="Память"
+                        title={t("Память")}
                         value={size(data.total)}
-                        sub={"Доступно " + size(data.total - data.metrics[1])}
+                        sub={
+                          t("Доступно ") + size(data.total - data.metrics[1])
+                        }
                         color={1}
                       />
                       {data.drives.map((d: any) => (
                         <Detail
                           key={d.name}
                           icon={HardDrive}
-                          title={"Накопитель " + d.name}
+                          title={t("Накопитель ") + d.name}
                           value={size(d.size)}
-                          sub={"Свободно " + size(d.free)}
+                          sub={t("Свободно ") + size(d.free)}
                           color={2}
                         />
                       ))}
@@ -909,7 +1010,7 @@ function App() {
                         icon={Monitor}
                         title={data.host}
                         value={data.os}
-                        sub={"В работе " + time(data.uptime)}
+                        sub={t("В работе ") + time(data.uptime)}
                         color={3}
                       />
                     </>
@@ -923,16 +1024,18 @@ function App() {
               <h2>
                 {names[idx]} · {metric(data.metrics[idx], idx)}
               </h2>
-              <p>Последние {samples.length} замеров</p>
+              <p>
+                {t("Последние")} {samples.length} {t("замеров")}
+              </p>
               <div className="plot">{chart(idx, true)}</div>
               <p>
                 {
                   [
-                    "Загрузка всех логических процессоров",
-                    "Занятая физическая память",
-                    "Суммарная скорость чтения и записи",
-                    "Входящий и исходящий трафик",
-                    "Максимальная загрузка одного движка GPU",
+                    t("Загрузка всех логических процессоров"),
+                    t("Занятая физическая память"),
+                    t("Суммарная скорость чтения и записи"),
+                    t("Входящий и исходящий трафик"),
+                    t("Максимальная загрузка одного движка GPU"),
                   ][idx]
                 }
               </p>
@@ -941,26 +1044,28 @@ function App() {
           {page === 2 && (
             <div className="inner">
               <h2>
-                <Timer /> Таймер игры
+                <Timer /> {t("Таймер игры")}
               </h2>
               <input
-                placeholder="Название игры"
+                placeholder={t("Название игры")}
                 value={game}
                 disabled={!!start}
                 onChange={(e) => setGame(e.target.value)}
               />
               <h1>{time(start ? (now - start) / 1000 : 0)}</h1>
               <button className="primary" onClick={session}>
-                {start ? "Завершить сессию" : "Начать сессию"}
+                {start ? t("Завершить сессию") : t("Начать сессию")}
               </button>
               <h2>
-                <History /> История
+                <History /> {t("История")}
               </h2>
-              {!sessions.length && <p>Здесь появятся завершённые сессии.</p>}
+              {!sessions.length && (
+                <p>{t("Здесь появятся завершённые сессии.")}</p>
+              )}
               {sessions.map((s) => (
                 <div className="setting" key={s.start}>
-                  {s.game}
-                  <small>{new Date(s.start).toLocaleString("ru")}</small>
+                  {s.game || t("Игра")}
+                  <small>{new Date(s.start).toLocaleString(locale)}</small>
                   {s.duration}
                 </div>
               ))}
@@ -969,13 +1074,13 @@ function App() {
           {page === 3 && (
             <div className="inner">
               <h2>
-                <AudioLines /> Громкость Windows
+                <AudioLines /> {t("Громкость Windows")}
               </h2>
               {vol >= 0 && (
                 <div className="setting">
                   <Volume2 />
                   <input
-                    aria-label="Громкость"
+                    aria-label={t("Громкость")}
                     type="range"
                     min="0"
                     max="100"
@@ -989,26 +1094,28 @@ function App() {
                   {vol}%
                 </div>
               )}
-              <p>Устройство воспроизведения по умолчанию</p>
+              <p>{t("Устройство воспроизведения по умолчанию")}</p>
             </div>
           )}
           {page === 4 && (
             <div className="inner">
               <div className="bar">
-                {["Загрузки", "Документы", "Рабочий стол"].map((s, i) => (
-                  <button
-                    className={i === folder ? "on" : ""}
-                    key={s}
-                    onClick={() => {
-                      change(i);
-                      search("");
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
+                {[t("Загрузки"), t("Документы"), t("Рабочий стол")].map(
+                  (s, i) => (
+                    <button
+                      className={i === folder ? "on" : ""}
+                      key={s}
+                      onClick={() => {
+                        change(i);
+                        search("");
+                      }}
+                    >
+                      {s}
+                    </button>
+                  ),
+                )}
               </div>
-              <p>По дате изменения · Нажмите, чтобы скопировать путь</p>
+              <p>{t("По дате изменения · Нажмите, чтобы скопировать путь")}</p>
               {files
                 .filter((f) => match(f.name))
                 .map((f) => (
@@ -1021,19 +1128,42 @@ function App() {
                     {f.dir ? <Folder /> : <File />}
                     <span>{f.name}</span>
                     <small>
-                      {new Date(f.time * 1000).toLocaleDateString("ru")}
+                      {new Date(f.time * 1000).toLocaleDateString(locale)}
                     </small>
-                    {f.dir ? "Папка" : size(f.size)}
+                    {f.dir ? t("Папка") : size(f.size)}
                   </button>
                 ))}
-              {!files.some((f) => match(f.name)) && <p>Нет элементов</p>}
+              {!files.some((f) => match(f.name)) && <p>{t("Нет элементов")}</p>}
             </div>
+          )}
+          {page === 9 && (
+            <Tools
+              sessions={sessions}
+              restore={log}
+              auto={autoSave}
+              toggle={autosave}
+              running={!!start}
+            />
           )}
           {page === 5 && (
             <div className="inner">
-              <h2>Интерфейс</h2>
+              <h2>{t("Интерфейс")}</h2>
+              <label className="setting">
+                {t("Язык")}
+                <select
+                  aria-label="Language"
+                  value={lang}
+                  onChange={(e) => {
+                    setLocale(e.target.value);
+                    changeLang(e.target.value);
+                  }}
+                >
+                  <option value="ru">Русский</option>
+                  <option value="en">English</option>
+                </select>
+              </label>
               <div className="setting">
-                Акцентный цвет
+                {t("Акцентный цвет")}
                 <div>
                   {["#72e6c1", "#ddaaff", ...colors].map((c) => (
                     <button
@@ -1049,22 +1179,22 @@ function App() {
               </div>
               {(
                 [
-                  ["Анимации", motion, animate],
-                  ["Компактные строки", dense, compact],
-                  ["Подсказка о процессах", tip, hint],
+                  [t("Анимации"), motion, animate],
+                  [t("Компактные строки"), dense, compact],
+                  [t("Подсказка о процессах"), tip, hint],
                 ] as const
               ).map(([label, v, fn]) => (
                 <button className="setting" key={label} onClick={() => fn(!v)}>
                   {label}
-                  <b className={v ? "on" : ""}>{v ? "Вкл" : "Выкл"}</b>
+                  <b className={v ? "on" : ""}>{v ? t("Вкл") : t("Выкл")}</b>
                 </button>
               ))}
               <div className="setting">
-                Интервал обновления
+                {t("Интервал обновления")}
                 <select value={delay} onChange={(e) => rate(+e.target.value)}>
                   {[1, 2, 5, 10].map((n) => (
                     <option key={n} value={n}>
-                      {n} с
+                      {n} {t("с")}
                     </option>
                   ))}
                 </select>
@@ -1075,7 +1205,7 @@ function App() {
             <div className="inner">
               <h2>
                 <img className="brand" src={logo} alt="" />
-                Nexus · 0.3.0
+                Nexus · 0.4.0
               </h2>
               <button
                 onClick={() =>
@@ -1084,26 +1214,27 @@ function App() {
               >
                 Telegram · @nexusaq <ArrowUpRight />
               </button>
-              <p>Системный монитор и игровые инструменты для Windows</p>
+              <p>{t("Системный монитор и игровые инструменты для Windows")}</p>
               <p>Rust · Tauri · React</p>
               <p>
-                Настройки, избранное и история сессий хранятся на этом
-                компьютере.
+                {t(
+                  "Настройки, избранное и история сессий хранятся на этом компьютере.",
+                )}
               </p>
             </div>
           )}
         </article>
         <footer>
-          <span>v0.3.0</span>
+          <span>v0.4.0</span>
           {message || err || (
             <>
               {data?.host}
-              <span>{data && "В работе " + time(data.uptime)}</span>
+              <span>{data && t("В работе ") + time(data.uptime)}</span>
             </>
           )}
           <button onClick={() => pause(!paused)}>
             <em />
-            {paused ? "Пауза" : "Обновление каждые " + delay + " с"}
+            {paused ? t("Пауза") : t("Обновление каждые ") + delay + t(" с")}
             {paused ? <Play /> : <Pause />}
           </button>
         </footer>
